@@ -2,8 +2,8 @@
 
 ## Branches
 
-- `main` is always stable. Never commit to it directly.
-- Create a new branch from `main` for each task.
+- `master` is always stable. Never commit to it directly.
+- Create a new branch from `master` for each task.
 - Name branches `<type>/<short-description>`:
 
 | Type        | Use for                      | Example                  |
@@ -36,6 +36,6 @@ chore: update electron to v33
 ## Pull requests
 
 1. Run `npm run lint` and `npm run typecheck` before pushing.
-2. Open a pull request into `main`.
+2. Open a pull request into `master`.
 3. Get at least one review before merging.
 4. Squash and merge, then delete the branch.
