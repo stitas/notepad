@@ -17,7 +17,17 @@ const openFile = async (window: BrowserWindow) => {
 
   const filePath = result.filePaths[0];
   try {
-    const content = await readFile(filePath, 'utf-8');
+    const buffer = await readFile(filePath);
+
+    if (buffer.subarray(0, 8000).includes(0)) {
+      dialog.showErrorBox(
+        'Cannot open file',
+        `${path.basename(filePath)} is not a text file.`,
+      );
+      return;
+    }
+    
+    const content = buffer.toString('utf-8');
     const payload: OpenedFilePayload = {
       filePath,
       fileName: path.basename(filePath),
