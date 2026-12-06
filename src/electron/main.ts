@@ -1,11 +1,54 @@
-import { app, BrowserWindow } from 'electron';
+import { app, BrowserWindow, dialog, Menu } from 'electron';
 import path from 'node:path';
 import started from 'electron-squirrel-startup';
+import { readFile } from 'node:fs/promises';
+import type { OpenedFilePayload } from '../shared/models/EditorDocument';
 
 // Handle creating/removing shortcuts on Windows when installing/uninstalling.
 if (started) {
   app.quit();
 }
+
+const openFile = async (window: BrowserWindow) => {
+  const result = await dialog.showOpenDialog(window, {
+    properties: ['openFile'],
+  });
+  if (result.canceled || result.filePaths.length === 0) return;
+
+  const filePath = result.filePaths[0];
+  try {
+    const content = await readFile(filePath, 'utf-8');
+    const payload: OpenedFilePayload = {
+      filePath,
+      fileName: path.basename(filePath),
+      encoding: 'utf-8',
+      textBuffer: content,
+    };
+    window.webContents.send('file:opened', payload);
+  } catch (error) {
+    dialog.showErrorBox('Could not open file', String(error));
+  }
+};
+
+const createMenu = (window: BrowserWindow) => {
+  const menu = Menu.buildFromTemplate([
+    {
+      label: 'File',
+      submenu: [
+        {
+          label: 'Open file...',
+          accelerator: 'CmdOrCtrl+O',
+          click: () => void openFile(window),
+        },
+        { type: 'separator' },
+        { role: 'quit' },
+      ],
+    },
+    { role: 'editMenu' },
+    { role: 'viewMenu' },
+  ]);
+  Menu.setApplicationMenu(menu);
+};
 
 const createWindow = () => {
   // Create the browser window.
@@ -25,6 +68,8 @@ const createWindow = () => {
       path.join(__dirname, `../renderer/${MAIN_WINDOW_VITE_NAME}/index.html`),
     );
   }
+
+  createMenu(mainWindow);
 };
 
 // This method will be called when Electron has finished
