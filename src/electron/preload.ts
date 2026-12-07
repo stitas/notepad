@@ -1,3 +1,17 @@
-// oxlint-disable eslint-plugin-unicorn/no-empty-file
-// See the Electron documentation for details on how to use preload scripts:
-// https://www.electronjs.org/docs/latest/tutorial/process-model#preload-scripts
+import { contextBridge, ipcRenderer, type IpcRendererEvent } from 'electron';
+import type { OpenedFilePayload } from '../shared/models/EditorDocument';
+
+const api = {
+  onFileOpened: (callback: (file: OpenedFilePayload) => void) => {
+    const listener = (_event: IpcRendererEvent, file: OpenedFilePayload) =>
+      callback(file);
+    ipcRenderer.on('file:opened', listener);
+    return () => {
+      ipcRenderer.removeListener('file:opened', listener);
+    };
+  },
+};
+
+contextBridge.exposeInMainWorld('api', api);
+
+export type Api = typeof api;
