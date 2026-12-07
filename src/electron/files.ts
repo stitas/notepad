@@ -16,7 +16,7 @@ export const openFile = async (window: BrowserWindow) => {
       filePath,
       fileName: path.basename(filePath),
       encoding: 'utf-8',
-      textBuffer: content,
+      text: content,
     };
     window.webContents.send('file:opened', payload);
   } catch (error) {
