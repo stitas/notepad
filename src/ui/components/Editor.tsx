@@ -9,7 +9,7 @@ export default function Editor({ doc, onChange }: EditorProps) {
   return (
     <textarea
       className="textarea w-full flex-1 resize-none font-mono"
-      value={doc.textBuffer}
+      value={doc.textBuffer.getText()}
       onChange={(e) => onChange(e.target.value)}
     />
   );

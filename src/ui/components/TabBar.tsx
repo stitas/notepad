@@ -11,11 +11,11 @@ export default function TabBar({ documents, activeId, onSelect }: TabBarProps) {
     <div role="tablist" className="tabs tabs-lift">
       {documents.map((doc) => (
         <button
-          key={doc.id}
+          key={doc.documentId}
           role="tab"
           title={doc.filePath ?? doc.fileName}
-          className={`tab ${doc.id === activeId ? 'tab-active' : ''}`}
-          onClick={() => onSelect(doc.id)}
+          className={`tab ${doc.documentId === activeId ? 'tab-active' : ''}`}
+          onClick={() => onSelect(doc.documentId)}
         >
           {doc.fileName}
         </button>
