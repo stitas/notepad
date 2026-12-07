@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { EditorDocument } from '../shared/models/EditorDocument';
+import TabBar from './components/TabBar';
+import Editor from './components/Editor';
 
 export default function App() {
   const [documents, setDocuments] = useState<EditorDocument[]>([]);
@@ -35,27 +37,17 @@ export default function App() {
 
   return (
     <main className="flex h-screen flex-col">
-      <div role="tablist" className="tabs tabs-lift">
-        {documents.map((doc) => (
-          <button
-            key={doc.id}
-            role="tab"
-            title={doc.filePath ?? doc.fileName}
-            className={`tab ${doc.id === activeId ? 'tab-active' : ''}`}
-            onClick={() => setActiveId(doc.id)}
-          >
-            {doc.fileName}
-          </button>
-        ))}
-      </div>
+      <TabBar documents={documents} activeId={activeId} onSelect={setActiveId} />
       {activeDoc ? (
-        <textarea
-          className="textarea w-full flex-1 resize-none font-mono"
-          value={activeDoc.textBuffer}
-          onChange={(e) => updateText(activeDoc.id, e.target.value)}
+        <Editor
+          doc={activeDoc}
+          onChange={(text) => updateText(activeDoc.id, text)}
         />
       ) : (
-        <p className="p-4 opacity-60">Open a file with File → Open file...</p>
+        <div className="flex flex-1 flex-col items-center justify-center gap-2">
+          <h1 className="text-4xl">Hello notepad</h1>
+          <p className="opacity-60">Open a file with File → Open file...</p>
+        </div>
       )}
     </main>
   );
