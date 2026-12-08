@@ -21,6 +21,6 @@ export abstract class Stateful<T extends object> {
       ...partial,
     };
 
-    this.listeners.forEach(listener => listener());
+    this.listeners.forEach((listener) => listener());
   }
 }

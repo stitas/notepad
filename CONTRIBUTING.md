@@ -7,13 +7,13 @@
 - Every task needs a GitHub issue. Create one first if it doesn't exist.
 - Name branches `<type>/<issue-number>-<short-description>`:
 
-| Type        | Use for                      | Example                     |
-| ----------- | ---------------------------- | --------------------------- |
-| `feature/`  | New functionality            | `feature/12-find-replace`   |
-| `fix/`      | Bug fixes                    | `fix/15-save-dialog-crash`  |
-| `refactor/` | Code changes, same behavior  | `refactor/18-editor-state`  |
-| `docs/`     | Documentation only           | `docs/21-update-readme`     |
-| `chore/`    | Config, dependencies, tools  | `chore/23-update-electron`  |
+| Type        | Use for                     | Example                    |
+| ----------- | --------------------------- | -------------------------- |
+| `feature/`  | New functionality           | `feature/12-find-replace`  |
+| `fix/`      | Bug fixes                   | `fix/15-save-dialog-crash` |
+| `refactor/` | Code changes, same behavior | `refactor/18-editor-state` |
+| `docs/`     | Documentation only          | `docs/21-update-readme`    |
+| `chore/`    | Config, dependencies, tools | `chore/23-update-electron` |
 
 Use lowercase words joined with hyphens.
 

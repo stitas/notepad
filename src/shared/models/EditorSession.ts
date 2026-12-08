@@ -17,10 +17,12 @@ export class EditorSession extends Stateful<EditorSessionState> {
   open(file: OpenedFilePayload): void {
     const { documents } = this.getSnapshot();
 
-    const existingDocument = documents.find((doc) => doc.filePath === file.filePath);
+    const existingDocument = documents.find(
+      (doc) => doc.filePath === file.filePath,
+    );
     if (existingDocument) {
       this.setActive(existingDocument.documentId);
-      return
+      return;
     }
 
     const newDocument = new EditorDocument(file);
