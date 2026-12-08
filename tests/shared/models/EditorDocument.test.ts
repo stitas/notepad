@@ -8,15 +8,26 @@ test('new document has default values', () => {
   expect(doc.isDirty).toBe(false);
 });
 
-test('insert and delete work across lines and bump revision', () => {
+test('editing replaces text, marks the document dirty, and bumps revision', () => {
   const doc = new EditorDocument({ text: 'hello world\nfoo' });
 
-  doc.insert({ line: 0, column: 5 }, 'A\nB');
-  expect(doc.textBuffer.getText()).toBe('helloA\nB world\nfoo');
-
-  doc.delete({ line: 0, column: 5 }, { line: 1, column: 1 });
-  expect(doc.textBuffer.getText()).toBe('hello world\nfoo');
-
-  expect(doc.revision).toBe(2);
+  doc.edit('helloA\nB world\nfoo');
+  expect(doc.textBuffer.getLine(1)).toBe('B world');
+  expect(doc.revision).toBe(1);
   expect(doc.isDirty).toBe(true);
+
+  doc.edit('hello world\nfoo');
+  expect(doc.textBuffer.getText()).toBe('hello world\nfoo');
+  expect(doc.revision).toBe(2);
+});
+
+test('marking a document saved clears dirty status without changing text or revision', () => {
+  const doc = new EditorDocument();
+  doc.edit('saved text');
+
+  doc.markSaved();
+
+  expect(doc.isDirty).toBe(false);
+  expect(doc.textBuffer.getText()).toBe('saved text');
+  expect(doc.revision).toBe(1);
 });
