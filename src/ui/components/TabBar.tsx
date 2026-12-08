@@ -1,7 +1,7 @@
 import type { EditorDocument } from '../../shared/models/EditorDocument';
 
 type TabBarProps = {
-  documents: EditorDocument[];
+  documents: readonly EditorDocument[];
   activeId: string | null;
   onSelect: (id: string) => void;
 };

@@ -1,6 +1,5 @@
 import type { DiagnosticError } from './DiagnosticError';
 import type { Token } from './Token';
-import type { Position } from './Position';
 import { TextBuffer } from './TextBuffer';
 
 export type EditorDocumentOptions = {
@@ -33,13 +32,8 @@ export class EditorDocument {
     this.textBuffer = new TextBuffer(options.text);
   }
 
-  insert(pos: Position, text: string): void {
-    this.textBuffer.replace(pos, pos, text);
-    this.markEdited();
-  }
-
-  delete(start: Position, end: Position): void {
-    this.textBuffer.replace(start, end, '');
+  edit(text: string): void {
+    this.textBuffer = new TextBuffer(text);
     this.markEdited();
   }
 
