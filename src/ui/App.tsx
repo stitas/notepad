@@ -5,13 +5,12 @@ import { useEditorSession } from './hooks/useEditorSession';
 export default function App() {
   const { documents, activeDocument, setActiveDocument, editDocument } =
     useEditorSession();
-  const activeDocumentId = activeDocument?.documentId ?? null;
 
   return (
     <main className="flex h-screen flex-col">
       <TabBar
         documents={documents}
-        activeId={activeDocumentId}
+        activeId={activeDocument?.documentId ?? null}
         onSelect={(documentId) => setActiveDocument(documentId)}
       />
       {activeDocument ? (
