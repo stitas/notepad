@@ -3,13 +3,9 @@ import Editor from './components/Editor';
 import { useEditorSession } from './hooks/useEditorSession';
 
 export default function App() {
-  const {
-    documents,
-    activeDocumentId,
-    activeDocument,
-    setActiveDocument,
-    editDocument,
-  } = useEditorSession();
+  const { documents, activeDocument, setActiveDocument, editDocument } =
+    useEditorSession();
+  const activeDocumentId = activeDocument?.documentId ?? null;
 
   return (
     <main className="flex h-screen flex-col">
@@ -21,7 +17,7 @@ export default function App() {
       {activeDocument ? (
         <Editor
           doc={activeDocument}
-          onChange={(text) => editDocument(activeDocumentId!, text)}
+          onChange={(text) => editDocument(activeDocument.documentId, text)}
         />
       ) : (
         <div className="flex flex-1 flex-col items-center justify-center gap-2">

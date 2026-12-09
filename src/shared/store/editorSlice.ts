@@ -70,7 +70,6 @@ const editorSlice = createSlice({
   },
   selectors: {
     selectDocuments: (state) => state.documents,
-    selectActiveDocumentId: (state) => state.activeDocumentId,
     selectActiveDocument: (state) =>
       state.documents.find((doc) => doc.documentId === state.activeDocumentId),
   },
@@ -78,6 +77,6 @@ const editorSlice = createSlice({
 
 export const { fileOpened, activeDocumentChanged, documentEdited } =
   editorSlice.actions;
-export const { selectDocuments, selectActiveDocumentId, selectActiveDocument } =
+export const { selectDocuments, selectActiveDocument } =
   editorSlice.selectors;
 export default editorSlice.reducer;

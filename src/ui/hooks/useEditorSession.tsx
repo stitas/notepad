@@ -4,7 +4,6 @@ import {
   documentEdited,
   fileOpened,
   selectActiveDocument,
-  selectActiveDocumentId,
   selectDocuments,
 } from '../../shared/store/editorSlice';
 import { useAppDispatch, useAppSelector } from './store';
@@ -12,7 +11,6 @@ import { useAppDispatch, useAppSelector } from './store';
 export function useEditorSession() {
   const dispatch = useAppDispatch();
   const documents = useAppSelector(selectDocuments);
-  const activeDocumentId = useAppSelector(selectActiveDocumentId);
   const activeDocument = useAppSelector(selectActiveDocument);
 
   useEffect(() => {
@@ -21,7 +19,6 @@ export function useEditorSession() {
 
   return {
     documents,
-    activeDocumentId,
     activeDocument,
     setActiveDocument: (documentId: string) =>
       dispatch(activeDocumentChanged(documentId)),
