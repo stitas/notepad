@@ -21,9 +21,7 @@ export function useEditorSession() {
   return {
     ...state,
     activeDocument,
-    setActiveDocument: (documentId: string) =>
-      editorSession.setActive(documentId),
-    editDocument: (documentId: string, text: string) =>
-      editorSession.edit(documentId, text),
+    setActiveDocument: editorSession.setActive,
+    editDocument: editorSession.edit,
   };
 }
