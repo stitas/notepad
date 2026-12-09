@@ -22,7 +22,10 @@ function prepareFileOpened(file: OpenedFilePayload) {
   return { payload: { ...file, documentId: crypto.randomUUID() } };
 }
 
-function handleFileOpened(state: Draft<EditorSessionState>, { payload }: PayloadAction<FileOpenedPayload>) {
+function handleFileOpened(
+  state: Draft<EditorSessionState>,
+  { payload }: PayloadAction<FileOpenedPayload>,
+) {
   const existingDocument = state.documents.find(
     (doc) => doc.filePath === payload.filePath,
   );
@@ -35,13 +38,19 @@ function handleFileOpened(state: Draft<EditorSessionState>, { payload }: Payload
   state.activeDocumentId = payload.documentId;
 }
 
-function handleActiveDocumentChanged(state: Draft<EditorSessionState>, { payload }: PayloadAction<string>) {
+function handleActiveDocumentChanged(
+  state: Draft<EditorSessionState>,
+  { payload }: PayloadAction<string>,
+) {
   if (state.documents.some((doc) => doc.documentId === payload)) {
     state.activeDocumentId = payload;
   }
 }
 
-function handleDocumentEdited(state: Draft<EditorSessionState>, { payload }: PayloadAction<DocumentEditedPayload>) {
+function handleDocumentEdited(
+  state: Draft<EditorSessionState>,
+  { payload }: PayloadAction<DocumentEditedPayload>,
+) {
   const document = state.documents.find(
     (doc) => doc.documentId === payload.documentId,
   );
@@ -62,10 +71,13 @@ const editorSlice = createSlice({
   selectors: {
     selectDocuments: (state) => state.documents,
     selectActiveDocumentId: (state) => state.activeDocumentId,
-    selectActiveDocument: (state) => state.documents.find((doc) => doc.documentId === state.activeDocumentId)
+    selectActiveDocument: (state) =>
+      state.documents.find((doc) => doc.documentId === state.activeDocumentId),
   },
 });
 
-export const { fileOpened, activeDocumentChanged, documentEdited } = editorSlice.actions;
-export const { selectDocuments, selectActiveDocumentId, selectActiveDocument } = editorSlice.selectors;
+export const { fileOpened, activeDocumentChanged, documentEdited } =
+  editorSlice.actions;
+export const { selectDocuments, selectActiveDocumentId, selectActiveDocument } =
+  editorSlice.selectors;
 export default editorSlice.reducer;
