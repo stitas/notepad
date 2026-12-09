@@ -1,27 +1,31 @@
-import { useEffect, useSyncExternalStore } from 'react';
+import { useEffect } from 'react';
 import {
-  editorSession,
-  EditorSessionState,
-} from '../../shared/models/EditorSession';
+  activeDocumentChanged,
+  documentEdited,
+  fileOpened,
+  selectActiveDocument,
+  selectActiveDocumentId,
+  selectDocuments,
+} from '../../shared/store/editorSlice';
+import { useAppDispatch, useAppSelector } from './store';
 
 export function useEditorSession() {
-  const state: EditorSessionState = useSyncExternalStore(
-    editorSession.subscribe,
-    editorSession.getSnapshot,
-  );
+  const dispatch = useAppDispatch();
+  const documents = useAppSelector(selectDocuments);
+  const activeDocumentId = useAppSelector(selectActiveDocumentId);
+  const activeDocument = useAppSelector(selectActiveDocument);
 
   useEffect(() => {
-    return window.api.onFileOpened((file) => editorSession.open(file));
+    return window.api.onFileOpened((file) => dispatch(fileOpened(file)));
   }, []);
 
-  const activeDocument = state.documents.find(
-    (doc) => doc.documentId === state.activeDocumentId,
-  );
-
   return {
-    ...state,
+    documents,
+    activeDocumentId,
     activeDocument,
-    setActiveDocument: editorSession.setActive,
-    editDocument: editorSession.edit,
+    setActiveDocument: (documentId: string) =>
+      dispatch(activeDocumentChanged(documentId)),
+    editDocument: (documentId: string, text: string) =>
+      dispatch(documentEdited({ documentId, text })),
   };
 }

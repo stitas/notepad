@@ -21,7 +21,7 @@ export default function App() {
       {activeDocument ? (
         <Editor
           doc={activeDocument}
-          onChange={(text) => editDocument(activeDocumentId!!, text)}
+          onChange={(text) => editDocument(activeDocument.documentId, text)}
         />
       ) : (
         <div className="flex flex-1 flex-col items-center justify-center gap-2">

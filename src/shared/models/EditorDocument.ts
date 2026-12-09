@@ -1,8 +1,10 @@
+import { immerable } from 'immer';
 import type { DiagnosticError } from './DiagnosticError';
 import type { Token } from './Token';
 import { TextBuffer } from './TextBuffer';
 
-export type EditorDocumentOptions = {
+type EditorDocumentOptions = {
+  documentId?: string;
   filePath?: string | null;
   fileName?: string;
   // Not passed by anyone yet. PluginManager (#13) will set it from the file extension.
@@ -11,20 +13,23 @@ export type EditorDocumentOptions = {
   text?: string;
 };
 
-/** One open file: its text plus the state of its tab. */
+/** One open file. Run mutating methods inside Redux reducers once stored. */
 export class EditorDocument {
-  readonly documentId = crypto.randomUUID();
-  filePath: string | null;
-  fileName: string;
-  languageId: string;
-  encoding: string;
+  [immerable] = true;
+
+  readonly documentId: string;
+  readonly filePath: string | null;
+  readonly fileName: string;
+  readonly languageId: string;
+  readonly encoding: string;
   isDirty = false;
   revision = 0;
-  errors: DiagnosticError[] = [];
-  tokens: Token[] = [];
-  textBuffer: TextBuffer;
+  readonly errors: DiagnosticError[] = [];
+  readonly tokens: Token[] = [];
+  readonly textBuffer: TextBuffer;
 
   constructor(options: EditorDocumentOptions = {}) {
+    this.documentId = options.documentId ?? crypto.randomUUID();
     this.filePath = options.filePath ?? null;
     this.fileName = options.fileName ?? 'Untitled';
     this.languageId = options.languageId ?? 'plaintext';
@@ -33,23 +38,7 @@ export class EditorDocument {
   }
 
   edit(text: string): void {
-    this.textBuffer = new TextBuffer(text);
-    this.markEdited();
-  }
-
-  markSaved(): void {
-    this.isDirty = false;
-  }
-
-  setErrors(errors: DiagnosticError[]): void {
-    this.errors = errors;
-  }
-
-  setTokens(tokens: Token[]): void {
-    this.tokens = tokens;
-  }
-
-  private markEdited(): void {
+    this.textBuffer.setText(text);
     this.isDirty = true;
     this.revision++;
   }

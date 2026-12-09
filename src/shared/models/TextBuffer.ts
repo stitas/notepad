@@ -1,10 +1,18 @@
+import { immerable } from 'immer';
+
 const LINE_BREAK = /\r?\n/;
 
 /** Text of one file, stored in memory as a list of lines. */
 export class TextBuffer {
+  [immerable] = true;
+
   private lines: string[];
 
   constructor(text = '') {
+    this.lines = text.split(LINE_BREAK);
+  }
+
+  setText(text: string): void {
     this.lines = text.split(LINE_BREAK);
   }
 
