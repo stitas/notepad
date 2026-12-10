@@ -3,7 +3,7 @@
 import { act, StrictMode } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { Provider } from 'react-redux';
-import { afterEach, beforeEach, expect, test, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import type { OpenedFilePayload } from '../../../src/shared/models/EditorDocument';
 import {
   documentEdited,
@@ -141,4 +141,105 @@ test('file-open events populate Redux state and the editor, and subscriptions ar
 
   await act(() => root.render(null));
   expect(fileListeners.size).toBe(0);
+});
+
+describe('Tab key indentation', () => {
+  beforeEach(() => {
+    vi.useFakeTimers({
+      toFake: ['requestAnimationFrame', 'cancelAnimationFrame'],
+    });
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  test.each([
+    {
+      name: 'an empty document',
+      text: '',
+      start: 0,
+      end: 0,
+      expected: '    ',
+    },
+    {
+      name: 'the start of the text',
+      text: 'hello',
+      start: 0,
+      end: 0,
+      expected: '    hello',
+    },
+    {
+      name: 'the middle of the text',
+      text: 'hello',
+      start: 2,
+      end: 2,
+      expected: 'he    llo',
+    },
+    {
+      name: 'the end of the text',
+      text: 'hello',
+      start: 5,
+      end: 5,
+      expected: 'hello    ',
+    },
+    {
+      name: 'a selected range',
+      text: 'hello world',
+      start: 2,
+      end: 8,
+      expected: 'he    rld',
+    },
+    {
+      name: 'the entire selected text',
+      text: 'hello',
+      start: 0,
+      end: 5,
+      expected: '    ',
+    },
+    {
+      name: 'a selection spanning multiple lines',
+      text: 'first\nsecond\nthird',
+      start: 3,
+      end: 15,
+      expected: 'fir    ird',
+    },
+  ])(
+    'inserts four spaces at $name and places the caret after them',
+    async ({ text, start, end, expected }) => {
+      store.dispatch(
+        fileOpened({
+          filePath: '/indent.txt',
+          fileName: 'indent.txt',
+          encoding: 'utf-8',
+          text,
+        }),
+      );
+      await renderApp();
+      const textarea = container.querySelector('textarea')!;
+      textarea.focus();
+      textarea.setSelectionRange(start, end);
+      const event = new KeyboardEvent('keydown', {
+        key: 'Tab',
+        bubbles: true,
+        cancelable: true,
+      });
+
+      await act(() => {
+        textarea.dispatchEvent(event);
+      });
+
+      expect(event.defaultPrevented).toBe(true);
+      expect(textarea.value).toBe(expected);
+      const [document] = store.getState().editor.documents;
+      expect(document.textBuffer.getText()).toBe(expected);
+      expect(document).toMatchObject({ isDirty: true, revision: 1 });
+
+      await act(() => vi.advanceTimersToNextFrame());
+
+      expect(textarea.selectionStart).toBe(start + 4);
+      expect(textarea.selectionEnd).toBe(start + 4);
+      expect(window.document.activeElement).toBe(textarea);
+    },
+  );
 });
