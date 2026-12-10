@@ -36,6 +36,7 @@
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.1",
     "electron": "45.6.1",
+    "jsdom": "^31.0.1",
     "oxfmt": "^0.41.0",
     "oxlint": "^1.96.0",
     "typescript": "^6.0.3",
@@ -43,11 +44,14 @@
     "vitest": "^5.1.2"
   },
   "dependencies": {
+    "@reduxjs/toolkit": "^2.16.0",
     "@tailwindcss/vite": "^4.3.5",
     "daisyui": "^5.8.3",
     "electron-squirrel-startup": "^1.0.1",
+    "immer": "^11.2.14",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
+    "react-redux": "^9.3.1",
     "tailwindcss": "^4.3.5"
   }
 }
