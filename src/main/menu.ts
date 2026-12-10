@@ -1,7 +1,8 @@
 import { BrowserWindow, Menu } from 'electron';
 import { openFile } from './files';
+import type { FileService } from './services/FileService';
 
-export const createMenu = (window: BrowserWindow) => {
+export const createMenu = (window: BrowserWindow, fileService: FileService) => {
   const menu = Menu.buildFromTemplate([
     {
       label: 'File',
@@ -9,7 +10,7 @@ export const createMenu = (window: BrowserWindow) => {
         {
           label: 'Open file...',
           accelerator: 'CmdOrCtrl+O',
-          click: () => void openFile(window),
+          click: () => void openFile(window, fileService),
         },
         { type: 'separator' },
         { role: 'quit' },

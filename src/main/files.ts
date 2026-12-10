@@ -1,26 +1,24 @@
 import { BrowserWindow, dialog } from 'electron';
-import { readFile } from 'node:fs/promises';
-import path from 'node:path';
 import { IpcChannels } from '../shared/ipc/channels';
-import type { OpenedFilePayload } from '../shared/models/EditorDocument';
+import { readOpenedFile } from './ipc/fileHandlers';
+import type { FileService } from './services/FileService';
 
-export const openFile = async (window: BrowserWindow) => {
+export const openFile = async (
+  window: BrowserWindow,
+  fileService: FileService,
+) => {
   const result = await dialog.showOpenDialog(window, {
     properties: ['openFile'],
   });
   if (result.canceled || result.filePaths.length === 0) return;
 
-  const filePath = result.filePaths[0];
   try {
-    const content = await readFile(filePath, 'utf-8');
-    const payload: OpenedFilePayload = {
-      filePath,
-      fileName: path.basename(filePath),
-      encoding: 'utf-8',
-      text: content,
-    };
+    const payload = await readOpenedFile(fileService, result.filePaths[0]);
     window.webContents.send(IpcChannels.FileOpened, payload);
   } catch (error) {
-    dialog.showErrorBox('Could not open file', String(error));
+    dialog.showErrorBox(
+      'Could not open file',
+      error instanceof Error ? error.message : String(error),
+    );
   }
 };

@@ -4,7 +4,7 @@ import { act, StrictMode } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { Provider } from 'react-redux';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
-import type { OpenedFilePayload } from '../../../src/shared/models/EditorDocument';
+import type { OpenedFilePayload } from '../../../src/shared/ipc/files';
 import {
   documentEdited,
   fileOpened,

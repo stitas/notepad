@@ -1,9 +1,7 @@
 import { createSlice, type PayloadAction } from '@reduxjs/toolkit';
 import type { Draft } from 'immer';
-import {
-  EditorDocument,
-  type OpenedFilePayload,
-} from '../models/EditorDocument';
+import type { OpenedFilePayload } from '../ipc/files';
+import { EditorDocument } from '../models/EditorDocument';
 
 export interface EditorSessionState {
   documents: EditorDocument[];

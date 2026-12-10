@@ -43,11 +43,3 @@ export class EditorDocument {
     this.revision++;
   }
 }
-
-/** File data sent from the main process to the UI. Must be plain data. */
-export type OpenedFilePayload = {
-  filePath: string;
-  fileName: string;
-  encoding: string;
-  text: string;
-};
