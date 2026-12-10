@@ -1,13 +1,14 @@
 import { contextBridge, ipcRenderer, type IpcRendererEvent } from 'electron';
+import { IpcChannels } from '../shared/ipc/channels';
 import type { OpenedFilePayload } from '../shared/models/EditorDocument';
 
 const api = {
   onFileOpened: (callback: (file: OpenedFilePayload) => void) => {
     const listener = (_event: IpcRendererEvent, file: OpenedFilePayload) =>
       callback(file);
-    ipcRenderer.on('file:opened', listener);
+    ipcRenderer.on(IpcChannels.FileOpened, listener);
     return () => {
-      ipcRenderer.removeListener('file:opened', listener);
+      ipcRenderer.removeListener(IpcChannels.FileOpened, listener);
     };
   },
 };
