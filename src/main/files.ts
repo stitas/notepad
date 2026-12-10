@@ -1,6 +1,7 @@
 import { BrowserWindow, dialog } from 'electron';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
+import { IpcChannels } from '../shared/ipc/channels';
 import type { OpenedFilePayload } from '../shared/models/EditorDocument';
 
 export const openFile = async (window: BrowserWindow) => {
@@ -18,7 +19,7 @@ export const openFile = async (window: BrowserWindow) => {
       encoding: 'utf-8',
       text: content,
     };
-    window.webContents.send('file:opened', payload);
+    window.webContents.send(IpcChannels.FileOpened, payload);
   } catch (error) {
     dialog.showErrorBox('Could not open file', String(error));
   }

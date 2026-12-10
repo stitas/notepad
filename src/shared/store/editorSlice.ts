@@ -77,6 +77,5 @@ const editorSlice = createSlice({
 
 export const { fileOpened, activeDocumentChanged, documentEdited } =
   editorSlice.actions;
-export const { selectDocuments, selectActiveDocument } =
-  editorSlice.selectors;
+export const { selectDocuments, selectActiveDocument } = editorSlice.selectors;
 export default editorSlice.reducer;
