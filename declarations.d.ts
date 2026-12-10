@@ -2,5 +2,5 @@
 declare module '*.css';
 
 interface Window {
-  api: import('./src/electron/preload').Api;
+  api: import('./src/preload/preload').Api;
 }
