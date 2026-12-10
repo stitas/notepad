@@ -1,4 +1,5 @@
 import type { EditorDocument } from '../../shared/models/EditorDocument';
+import LineNumberGutter from './LineNumberGutter';
 
 type EditorProps = {
   doc: EditorDocument;
@@ -7,10 +8,14 @@ type EditorProps = {
 
 export default function Editor({ doc, onChange }: EditorProps) {
   return (
-    <textarea
-      className="textarea w-full flex-1 resize-none font-mono"
-      value={doc.textBuffer.getText()}
-      onChange={(e) => onChange(e.target.value)}
-    />
+    <div className='flex border-t border-gray-300'>
+      <LineNumberGutter lineCount={doc.textBuffer.getLineCount()} />
+      <textarea
+        className="w-full flex-1 resize-none font-inherit-mono p-0 focus:outline-none"
+        value={doc.textBuffer.getText()}
+        onChange={(e) => onChange(e.target.value)}
+      />
+    </div>
+    
   );
 }
