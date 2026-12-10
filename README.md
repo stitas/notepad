@@ -34,3 +34,30 @@ The app is an Electron app with three parts that run in separate processes. The
 
 `ui/` never talks to Electron directly. It only uses `window.api`, whose type
 comes from `preload/preload.ts` (see `declarations.d.ts`).
+
+### IPC
+
+All channel names live in `shared/ipc/channels.ts`, and the contracts between
+the processes (such as `FileApi`) live next to them in `shared/ipc/`.
+
+- **UI → main:** `ipcRenderer.invoke` / `ipcMain.handle`. File calls never
+  throw across IPC; they return a `FileResult` (`{ ok: true, value }` or
+  `{ ok: false, error }`).
+- **main → UI:** only `menu:command`. The native menu says which item was
+  clicked (`'open' | 'save' | 'saveAs'`), and the UI runs the matching action.
+
+Handlers treat every argument from the renderer as `unknown` and check its
+type at runtime, because TypeScript types don't exist there and injected code
+could send anything. A wrong type returns `INVALID_ARGUMENT`.
+
+The window relies on Electron's secure defaults (`contextIsolation`,
+`sandbox`, no `nodeIntegration`). Don't turn them off in `webPreferences`.
+
+#### Example (saving a file) steps
+
+UI thunk → `window.api` → preload → `main/ipc/fileHandlers` (dialog, argument
+checks, allowed paths) → `main/services/FileService` (disk) → `FileResult`.
+
+The store gets `FileApi` as the thunk extra argument
+(`createAppStore(window.api)` in `ui/main.tsx`), so `shared/` never touches
+`window`, and tests can pass a fake API.
