@@ -46,6 +46,13 @@ the processes (such as `FileApi`) live next to them in `shared/ipc/`.
 - **main → UI:** only `menu:command`. The native menu says which item was
   clicked (`'open' | 'save' | 'saveAs'`), and the UI runs the matching action.
 
+Handlers treat every argument from the renderer as `unknown` and check its
+type at runtime, because TypeScript types don't exist there and injected code
+could send anything. A wrong type returns `INVALID_ARGUMENT`.
+
+The window relies on Electron's secure defaults (`contextIsolation`,
+`sandbox`, no `nodeIntegration`). Don't turn them off in `webPreferences`.
+
 #### Example (saving a file) steps
 
 UI thunk → `window.api` → preload → `main/ipc/fileHandlers` (dialog, argument

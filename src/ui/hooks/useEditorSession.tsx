@@ -39,16 +39,30 @@ export function useEditorSession() {
   const saveAs = (documentId: string) =>
     runFileAction(dispatch(saveDocumentAs(documentId)));
 
+  // Runs `action` on the document that is active now, not when the effect ran.
+  const withActiveDocument = (action: (documentId: string) => unknown) => {
+    const documentId = store.getState().editor.activeDocumentId;
+    if (documentId) void action(documentId);
+  };
+
   useEffect(() => {
     return window.api.onMenuCommand((command: MenuCommand) => {
-      if (command === 'open') {
-        void open();
-        return;
+      switch (command) {
+        case 'open':
+          void open();
+          break;
+        case 'save':
+          withActiveDocument(save);
+          break;
+        case 'saveAs':
+          withActiveDocument(saveAs);
+          break;
+        default: {
+          // Fails to compile when a MenuCommand has no case above.
+          const unhandled: never = command;
+          console.warn('Unknown menu command', unhandled);
+        }
       }
-      // Read the active document now, not from when the effect ran.
-      const documentId = store.getState().editor.activeDocumentId;
-      if (!documentId) return;
-      void (command === 'save' ? save(documentId) : saveAs(documentId));
     });
   }, []);
 

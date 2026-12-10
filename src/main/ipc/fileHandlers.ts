@@ -35,6 +35,11 @@ const readOpenedFile = async (
   };
 };
 
+// Arguments from the renderer are untrusted: it may send anything, whatever
+// the preload types say. Handlers take them as `unknown` and check them here.
+const invalidArgument = (name: string, expected = 'a string') =>
+  new FileServiceError('INVALID_ARGUMENT', `${name} must be ${expected}`);
+
 // Runs a file operation and turns any thrown error into a FileResult,
 // so handlers never reject across IPC.
 const toResult = async <T>(run: () => Promise<T>): Promise<FileResult<T>> => {
@@ -64,26 +69,31 @@ export const registerFileHandlers = (fileService: FileService) => {
 
   ipcMain.handle(
     IpcChannels.SaveFile,
-    (_event, filePath: string, text: string) =>
+    (_event, filePath: unknown, text: unknown) =>
       toResult(async () => {
-        if (typeof filePath !== 'string' || !isAllowed(filePath)) {
+        if (typeof filePath !== 'string') throw invalidArgument('filePath');
+        if (typeof text !== 'string') throw invalidArgument('text');
+        if (!isAllowed(filePath)) {
           throw new FileServiceError(
             'NOT_ALLOWED',
             `${filePath}: file was not opened or saved through a dialog`,
           );
         }
-        await fileService.write(filePath, String(text));
+        await fileService.write(filePath, text);
       }),
   );
 
   ipcMain.handle(
     IpcChannels.SaveFileAs,
-    (event, text: string, suggestedName?: string) =>
+    (event, text: unknown, suggestedName: unknown) =>
       toResult(async (): Promise<SavedFile | null> => {
+        if (typeof text !== 'string') throw invalidArgument('text');
+        if (suggestedName !== undefined && typeof suggestedName !== 'string') {
+          throw invalidArgument('suggestedName', 'a string or undefined');
+        }
         const window = BrowserWindow.fromWebContents(event.sender);
         const options: Electron.SaveDialogOptions = {
-          defaultPath:
-            typeof suggestedName === 'string' ? suggestedName : undefined,
+          defaultPath: suggestedName,
         };
         const result = window
           ? await dialog.showSaveDialog(window, options)
@@ -91,7 +101,7 @@ export const registerFileHandlers = (fileService: FileService) => {
         if (result.canceled || !result.filePath) return null;
 
         const filePath = result.filePath;
-        await fileService.write(filePath, String(text));
+        await fileService.write(filePath, text);
         allowPath(filePath);
         return { filePath, fileName: path.basename(filePath) };
       }),

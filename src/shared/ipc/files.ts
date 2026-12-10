@@ -21,6 +21,7 @@ export type FileErrorCode =
   | 'IS_DIRECTORY'
   | 'NOT_UTF8'
   | 'NOT_ALLOWED'
+  | 'INVALID_ARGUMENT'
   | 'UNKNOWN';
 
 export type FileError = {

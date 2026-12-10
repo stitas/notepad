@@ -160,3 +160,52 @@ test('Save As writes the file and allows saving to it later', async () => {
   expect(result).toEqual({ ok: true, value: undefined });
   expect(await readFile(path.join(dir, 'saved.txt'), 'utf-8')).toBe('second');
 });
+
+// Calls a handler with arguments the preload types would not allow, the way
+// injected code in the renderer could.
+const invokeUntyped = (channel: string, ...args: unknown[]) =>
+  electron.handlers.get(channel)!({ sender: {} }, ...args) as Promise<unknown>;
+
+test('saving with arguments that are not strings is refused', async () => {
+  const filePath = path.join(dir, 'typed.txt');
+  electron.showSaveDialog.mockResolvedValue({ canceled: false, filePath });
+  await invoke<'saveFileAs'>(IpcChannels.SaveFileAs, 'original');
+
+  for (const args of [
+    [{ path: filePath }, 'text'],
+    [filePath, { text: 'object' }],
+    [filePath],
+  ]) {
+    expect(await invokeUntyped(IpcChannels.SaveFile, ...args)).toMatchObject({
+      ok: false,
+      error: { code: 'INVALID_ARGUMENT' },
+    });
+  }
+  expect(await readFile(filePath, 'utf-8')).toBe('original');
+});
+
+test('Save As refuses arguments of the wrong type without showing the dialog', async () => {
+  for (const args of [
+    [42, 'draft.txt'],
+    ['text', { name: 'x' }],
+    ['text', null],
+  ]) {
+    expect(await invokeUntyped(IpcChannels.SaveFileAs, ...args)).toMatchObject({
+      ok: false,
+      error: { code: 'INVALID_ARGUMENT' },
+    });
+  }
+  expect(electron.showSaveDialog).not.toHaveBeenCalled();
+});
+
+test('Save As without a suggested name opens the dialog with no default', async () => {
+  electron.showSaveDialog.mockResolvedValue({ canceled: true, filePath: '' });
+
+  expect(await invoke<'saveFileAs'>(IpcChannels.SaveFileAs, 'text')).toEqual({
+    ok: true,
+    value: null,
+  });
+  expect(electron.showSaveDialog).toHaveBeenCalledWith({
+    defaultPath: undefined,
+  });
+});
