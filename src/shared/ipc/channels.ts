@@ -1,8 +1,8 @@
 // IPC channel names shared by the main process and the preload script.
 // Always use these constants instead of writing channel names as strings.
 export const IpcChannels = {
-  /** main -> renderer: a file was opened; payload is OpenedFilePayload. */
-  FileOpened: 'file:opened',
+  /** main -> renderer: a menu item was clicked; payload is a MenuCommand. */
+  MenuCommand: 'menu:command',
   /** renderer -> main (invoke): show the open dialog and read the chosen file. */
   OpenFile: 'file:open',
   /** renderer -> main (invoke): write text to a path main already handed out. */

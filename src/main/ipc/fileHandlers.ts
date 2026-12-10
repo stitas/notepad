@@ -12,16 +12,16 @@ import { FileService, FileServiceError } from '../services/FileService';
 // these, so a compromised renderer cannot write anywhere else on disk.
 const allowedPaths = new Set<string>();
 
-/** Lets the UI save to `filePath` later. Call it after a dialog returns a path. */
-export const allowPath = (filePath: string) => {
+// Lets the UI save to `filePath` later. Call it after a dialog returns a path.
+const allowPath = (filePath: string) => {
   allowedPaths.add(path.resolve(filePath));
 };
 
 const isAllowed = (filePath: string) =>
   allowedPaths.has(path.resolve(filePath));
 
-/** Reads a file the user picked and builds the payload sent to the UI. */
-export const readOpenedFile = async (
+// Reads a file the user picked and builds the payload sent to the UI.
+const readOpenedFile = async (
   fileService: FileService,
   filePath: string,
 ): Promise<OpenedFilePayload> => {

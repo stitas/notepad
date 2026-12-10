@@ -15,6 +15,13 @@ const initialState: EditorSessionState = {
 
 type FileOpenedPayload = OpenedFilePayload & { documentId: string };
 type DocumentEditedPayload = { documentId: string; text: string };
+type DocumentSavedPayload = {
+  documentId: string;
+  revision: number;
+  /** Set when the file got a new path (Save As). */
+  filePath?: string;
+  fileName?: string;
+};
 
 function prepareFileOpened(file: OpenedFilePayload) {
   return { payload: { ...file, documentId: crypto.randomUUID() } };
@@ -55,6 +62,16 @@ function handleDocumentEdited(
   document?.edit(payload.text);
 }
 
+function handleDocumentSaved(
+  state: Draft<EditorSessionState>,
+  { payload }: PayloadAction<DocumentSavedPayload>,
+) {
+  const document = state.documents.find(
+    (doc) => doc.documentId === payload.documentId,
+  );
+  document?.markSaved(payload.revision, payload.filePath, payload.fileName);
+}
+
 const editorSlice = createSlice({
   name: 'editor',
   initialState,
@@ -65,6 +82,7 @@ const editorSlice = createSlice({
     },
     activeDocumentChanged: handleActiveDocumentChanged,
     documentEdited: handleDocumentEdited,
+    documentSaved: handleDocumentSaved,
   },
   selectors: {
     selectDocuments: (state) => state.documents,
@@ -73,7 +91,11 @@ const editorSlice = createSlice({
   },
 });
 
-export const { fileOpened, activeDocumentChanged, documentEdited } =
-  editorSlice.actions;
+export const {
+  fileOpened,
+  activeDocumentChanged,
+  documentEdited,
+  documentSaved,
+} = editorSlice.actions;
 export const { selectDocuments, selectActiveDocument } = editorSlice.selectors;
 export default editorSlice.reducer;

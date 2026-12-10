@@ -18,8 +18,8 @@ export class EditorDocument {
   [immerable] = true;
 
   readonly documentId: string;
-  readonly filePath: string | null;
-  readonly fileName: string;
+  filePath: string | null;
+  fileName: string;
   readonly languageId: string;
   readonly encoding: string;
   isDirty = false;
@@ -41,5 +41,11 @@ export class EditorDocument {
     this.textBuffer.setText(text);
     this.isDirty = true;
     this.revision++;
+  }
+
+  markSaved(savedRevision: number, filePath?: string, fileName?: string): void {
+    if (filePath !== undefined) this.filePath = filePath;
+    if (fileName !== undefined) this.fileName = fileName;
+    if (savedRevision === this.revision) this.isDirty = false;
   }
 }

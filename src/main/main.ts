@@ -34,7 +34,7 @@ const createWindow = () => {
     );
   }
 
-  createMenu(mainWindow, fileService);
+  createMenu(mainWindow);
 };
 
 // This method will be called when Electron has finished

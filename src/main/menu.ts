@@ -1,8 +1,12 @@
 import { BrowserWindow, Menu } from 'electron';
-import { openFile } from './files';
-import type { FileService } from './services/FileService';
+import { IpcChannels } from '../shared/ipc/channels';
+import type { MenuCommand } from '../shared/ipc/menu';
 
-export const createMenu = (window: BrowserWindow, fileService: FileService) => {
+export const createMenu = (window: BrowserWindow) => {
+  // The menu only tells the UI what was clicked; the UI does the file work.
+  const send = (command: MenuCommand) =>
+    window.webContents.send(IpcChannels.MenuCommand, command);
+
   const menu = Menu.buildFromTemplate([
     {
       label: 'File',
@@ -10,7 +14,17 @@ export const createMenu = (window: BrowserWindow, fileService: FileService) => {
         {
           label: 'Open file...',
           accelerator: 'CmdOrCtrl+O',
-          click: () => void openFile(window, fileService),
+          click: () => send('open'),
+        },
+        {
+          label: 'Save',
+          accelerator: 'CmdOrCtrl+S',
+          click: () => send('save'),
+        },
+        {
+          label: 'Save as...',
+          accelerator: 'CmdOrCtrl+Shift+S',
+          click: () => send('saveAs'),
         },
         { type: 'separator' },
         { role: 'quit' },
