@@ -4,39 +4,50 @@ import { act, StrictMode } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { Provider } from 'react-redux';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
-import type { OpenedFilePayload } from '../../../src/shared/models/EditorDocument';
+import type { MenuCommand } from '../../../src/shared/ipc/menu';
 import {
+  activeDocumentChanged,
   documentEdited,
   fileOpened,
 } from '../../../src/shared/store/editorSlice';
 import { createAppStore, type AppStore } from '../../../src/shared/store/store';
 import App from '../../../src/ui/App';
+import { createFakeFileApi } from '../../helpers/fakeFileApi';
 
 let container: HTMLDivElement;
 let root: Root;
 let store: AppStore;
-const fileListeners = new Set<(file: OpenedFilePayload) => void>();
+let fileApi: ReturnType<typeof createFakeFileApi>;
+const menuListeners = new Set<(command: MenuCommand) => void>();
 
 beforeEach(() => {
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
+  fileApi = createFakeFileApi();
   vi.stubGlobal('api', {
-    onFileOpened: (listener: (file: OpenedFilePayload) => void) => {
-      fileListeners.add(listener);
-      return () => fileListeners.delete(listener);
+    ...fileApi,
+    onMenuCommand: (listener: (command: MenuCommand) => void) => {
+      menuListeners.add(listener);
+      return () => menuListeners.delete(listener);
     },
   });
   container = document.createElement('div');
   document.body.append(container);
   root = createRoot(container);
-  store = createAppStore();
+  store = createAppStore(fileApi);
 });
 
 afterEach(async () => {
   await act(() => root.unmount());
   container.remove();
-  fileListeners.clear();
+  menuListeners.clear();
   vi.unstubAllGlobals();
 });
+
+async function sendMenuCommand(command: MenuCommand) {
+  await act(async () => {
+    menuListeners.forEach((listener) => listener(command));
+  });
+}
 
 async function renderApp() {
   await act(() =>
@@ -116,23 +127,24 @@ test('dispatched edits update the displayed text', async () => {
   expect(container.querySelector('textarea')!.value).toBe('updated externally');
 });
 
-test('file-open events populate Redux state and the editor, and subscriptions are cleaned up', async () => {
+test('the menu open command opens a file through the file API, and subscriptions are cleaned up', async () => {
+  fileApi.openFile.mockResolvedValue({
+    ok: true,
+    value: {
+      filePath: '/opened.txt',
+      fileName: 'opened.txt',
+      encoding: 'utf-8',
+      text: 'opened via IPC',
+    },
+  });
   await renderApp();
   expect(container.textContent).toContain('Open a file');
   expect(container.querySelector('textarea')).toBeNull();
-  expect(fileListeners.size).toBe(1);
+  expect(menuListeners.size).toBe(1);
 
-  await act(() => {
-    fileListeners.forEach((listener) =>
-      listener({
-        filePath: '/opened.txt',
-        fileName: 'opened.txt',
-        encoding: 'utf-8',
-        text: 'opened via IPC',
-      }),
-    );
-  });
+  await sendMenuCommand('open');
 
+  expect(fileApi.openFile).toHaveBeenCalledTimes(1);
   expect(store.getState().editor.documents).toHaveLength(1);
   expect(container.querySelector('textarea')!.value).toBe('opened via IPC');
   expect(container.querySelector('[role="tab"]')!.textContent).toBe(
@@ -140,7 +152,45 @@ test('file-open events populate Redux state and the editor, and subscriptions ar
   );
 
   await act(() => root.render(null));
-  expect(fileListeners.size).toBe(0);
+  expect(menuListeners.size).toBe(0);
+});
+
+test('menu save commands act on the document that is active at that moment', async () => {
+  openDocuments();
+  const [first] = store.getState().editor.documents;
+  await renderApp();
+
+  await sendMenuCommand('save');
+  expect(fileApi.saveFile).toHaveBeenLastCalledWith('/second.txt', 'second');
+
+  await act(() => store.dispatch(activeDocumentChanged(first.documentId)));
+  await sendMenuCommand('saveAs');
+  expect(fileApi.saveFileAs).toHaveBeenLastCalledWith('first', 'first.txt');
+});
+
+test('menu save commands do nothing when no document is open', async () => {
+  await renderApp();
+
+  await sendMenuCommand('save');
+  await sendMenuCommand('saveAs');
+
+  expect(fileApi.saveFile).not.toHaveBeenCalled();
+  expect(fileApi.saveFileAs).not.toHaveBeenCalled();
+});
+
+test('failed file actions show the error message', async () => {
+  const alert = vi.fn();
+  vi.stubGlobal('alert', alert);
+  fileApi.openFile.mockResolvedValue({
+    ok: false,
+    error: { code: 'NOT_UTF8', message: 'file is not valid UTF-8 text' },
+  });
+  await renderApp();
+
+  await sendMenuCommand('open');
+
+  expect(alert).toHaveBeenCalledWith('file is not valid UTF-8 text');
+  expect(store.getState().editor.documents).toHaveLength(0);
 });
 
 describe('Tab key indentation', () => {
