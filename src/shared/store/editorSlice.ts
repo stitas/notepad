@@ -62,6 +62,20 @@ function handleDocumentEdited(
   document?.edit(payload.text);
 }
 
+function handleDocumentUndo(
+  state: Draft<EditorSessionState>,
+  { payload }: PayloadAction<string>,
+) {
+  state.documents.find((doc) => doc.documentId === payload)?.undo();
+}
+
+function handleDocumentRedo(
+  state: Draft<EditorSessionState>,
+  { payload }: PayloadAction<string>,
+) {
+  state.documents.find((doc) => doc.documentId === payload)?.redo();
+}
+
 function handleDocumentSaved(
   state: Draft<EditorSessionState>,
   { payload }: PayloadAction<DocumentSavedPayload>,
@@ -82,6 +96,8 @@ const editorSlice = createSlice({
     },
     activeDocumentChanged: handleActiveDocumentChanged,
     documentEdited: handleDocumentEdited,
+    documentUndo: handleDocumentUndo,
+    documentRedo: handleDocumentRedo,
     documentSaved: handleDocumentSaved,
   },
   selectors: {
@@ -95,6 +111,8 @@ export const {
   fileOpened,
   activeDocumentChanged,
   documentEdited,
+  documentUndo,
+  documentRedo,
   documentSaved,
 } = editorSlice.actions;
 export const { selectDocuments, selectActiveDocument } = editorSlice.selectors;

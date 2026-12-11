@@ -2,6 +2,7 @@ import { immerable } from 'immer';
 import type { DiagnosticError } from './DiagnosticError';
 import type { Token } from './Token';
 import { TextBuffer } from './TextBuffer';
+import { UndoManager } from './UndoManager';
 
 type EditorDocumentOptions = {
   documentId?: string;
@@ -27,6 +28,7 @@ export class EditorDocument {
   readonly errors: DiagnosticError[] = [];
   readonly tokens: Token[] = [];
   readonly textBuffer: TextBuffer;
+  readonly undoManager = new UndoManager();
 
   constructor(options: EditorDocumentOptions = {}) {
     this.documentId = options.documentId ?? crypto.randomUUID();
@@ -38,14 +40,31 @@ export class EditorDocument {
   }
 
   edit(text: string): void {
-    this.textBuffer.setText(text);
-    this.isDirty = true;
-    this.revision++;
+    if (this.textBuffer.getText() === text) return;
+
+    this.undoManager.record(this.textBuffer.getText(), text)
+    this.updateText(text);
+  }
+
+  undo(): void {
+    const text = this.undoManager.undo(this.textBuffer.getText());
+    if (text !== undefined) this.updateText(text);
+  }
+
+  redo(): void {
+    const text = this.undoManager.redo(this.textBuffer.getText());
+    if (text !== undefined) this.updateText(text);
   }
 
   markSaved(savedRevision: number, filePath?: string, fileName?: string): void {
     if (filePath !== undefined) this.filePath = filePath;
     if (fileName !== undefined) this.fileName = fileName;
     if (savedRevision === this.revision) this.isDirty = false;
+  }
+
+  private updateText(text: string): void {
+    this.textBuffer.setText(text);
+    this.isDirty = true;
+    this.revision++;
   }
 }

@@ -3,7 +3,7 @@ import { IpcChannels } from '../shared/ipc/channels';
 import type { MenuCommand } from '../shared/ipc/menu';
 
 export const createMenu = (window: BrowserWindow) => {
-  // The menu only tells the UI what was clicked; the UI does the file work.
+  // The menu only tells the UI what was clicked; the UI handles the command.
   const send = (command: MenuCommand) =>
     window.webContents.send(IpcChannels.MenuCommand, command);
 
@@ -30,7 +30,21 @@ export const createMenu = (window: BrowserWindow) => {
         { role: 'quit' },
       ],
     },
-    { role: 'editMenu' },
+    {
+      label: 'Edit',
+      submenu: [
+        {
+          label: 'Undo',
+          accelerator: 'CmdOrCtrl+Z',
+          click: () => send('undo'),
+        },
+        {
+          label: 'Redo',
+          accelerator: process.platform === 'darwin' ? 'Cmd+Shift+Z' : 'Ctrl+Y',
+          click: () => send('redo'),
+        },
+      ],
+    },
     { role: 'viewMenu' },
   ]);
   Menu.setApplicationMenu(menu);

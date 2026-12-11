@@ -9,17 +9,18 @@ type EditorProps = {
 
 export default function Editor({ doc, onChange }: EditorProps) {
   const textareaRef = useRef<HTMLTextAreaElement>(null);
-  const tabSize = 4 // TODO later export to settings?
+  const tabSize = 4; // TODO later export to settings?
 
   function onKeyDown(e: React.KeyboardEvent<HTMLTextAreaElement>) {
     if (e.key === 'Tab') {
       e.preventDefault();
-      
+
       const { selectionStart, selectionEnd } = e.currentTarget; // Cursor position
       const spaces = ' '.repeat(tabSize);
-      const updatedText = doc.textBuffer.getText().substring(0, selectionStart)
-        + spaces
-        + doc.textBuffer.getText().substring(selectionEnd);
+      const updatedText =
+        doc.textBuffer.getText().substring(0, selectionStart) +
+        spaces +
+        doc.textBuffer.getText().substring(selectionEnd);
 
       onChange(updatedText);
 
