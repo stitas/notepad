@@ -33,16 +33,18 @@ export default function Editor({ doc, onChange }: EditorProps) {
   }
 
   return (
-    <div className='flex border-t border-gray-300'>
-      <LineNumberGutter lineCount={doc.textBuffer.getLineCount()} />
-      <textarea
-        ref={textareaRef}
-        className="w-full flex-1 resize-none font-inherit-mono p-0 focus:outline-none"
-        value={doc.textBuffer.getText()}
-        onChange={(e) => onChange(e.target.value)}
-        onKeyDown={onKeyDown}
-      />
+    <div className="min-h-0 flex-1 overflow-auto border-t border-base-300">
+      <div className="flex min-h-full w-max min-w-full">
+        <LineNumberGutter lineCount={doc.textBuffer.getLineCount()} />
+        <textarea
+          ref={textareaRef}
+          className="field-sizing-content min-w-0 flex-auto resize-none overflow-hidden font-inherit-mono p-0 whitespace-pre focus:outline-none"
+          wrap="off"
+          value={doc.textBuffer.getText()}
+          onChange={(e) => onChange(e.target.value)}
+          onKeyDown={onKeyDown}
+        />
+      </div>
     </div>
-    
   );
 }
