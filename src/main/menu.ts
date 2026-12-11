@@ -1,7 +1,8 @@
 import { BrowserWindow, Menu } from 'electron';
 import { IpcChannels } from '../shared/ipc/channels';
 import type { MenuCommand } from '../shared/ipc/menu';
-import { registerKeyboardShortcuts } from './ipc/commandHandler';
+import { registerKeyboardShortcuts } from './ipc/commandHandlers';
+import { getAccelerator } from './shortcuts';
 
 export const createMenu = (window: BrowserWindow) => {
   // The menu only tells the UI what was clicked; the UI handles the command.
@@ -16,17 +17,17 @@ export const createMenu = (window: BrowserWindow) => {
       submenu: [
         {
           label: 'Open file...',
-          accelerator: 'CmdOrCtrl+O',
+          accelerator: getAccelerator('open'),
           click: () => send('open'),
         },
         {
           label: 'Save',
-          accelerator: 'CmdOrCtrl+S',
+          accelerator: getAccelerator('save'),
           click: () => send('save'),
         },
         {
           label: 'Save as...',
-          accelerator: 'CmdOrCtrl+Shift+S',
+          accelerator: getAccelerator('saveAs'),
           click: () => send('saveAs'),
         },
         { type: 'separator' },
@@ -38,12 +39,12 @@ export const createMenu = (window: BrowserWindow) => {
       submenu: [
         {
           label: 'Undo',
-          accelerator: 'CmdOrCtrl+Z',
+          accelerator: getAccelerator('undo'),
           click: () => send('undo'),
         },
         {
           label: 'Redo',
-          accelerator: process.platform === 'darwin' ? 'Cmd+Shift+Z' : 'Ctrl+Y',
+          accelerator: getAccelerator('redo'),
           click: () => send('redo'),
         },
       ],
