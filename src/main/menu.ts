@@ -1,11 +1,14 @@
 import { BrowserWindow, Menu } from 'electron';
 import { IpcChannels } from '../shared/ipc/channels';
 import type { MenuCommand } from '../shared/ipc/menu';
+import { registerKeyboardShortcuts } from './ipc/commandHandler';
 
 export const createMenu = (window: BrowserWindow) => {
   // The menu only tells the UI what was clicked; the UI handles the command.
   const send = (command: MenuCommand) =>
     window.webContents.send(IpcChannels.MenuCommand, command);
+
+  registerKeyboardShortcuts(window, send);
 
   const menu = Menu.buildFromTemplate([
     {

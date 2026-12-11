@@ -42,7 +42,7 @@ export class EditorDocument {
   edit(text: string): void {
     if (this.textBuffer.getText() === text) return;
 
-    this.undoManager.record(this.textBuffer.getText(), text)
+    this.undoManager.record(this.textBuffer.getText(), text);
     this.updateText(text);
   }
 

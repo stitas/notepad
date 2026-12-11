@@ -32,8 +32,8 @@ export class UndoManager {
     const commands = this.undoStack.pop();
     if (!commands) return undefined;
 
-    for (const command of commands) {
-      text = command.revert(text);
+    for (let i = commands.length - 1; i >= 0; i--) {
+      text = commands[i].revert(text);
     }
     this.redoStack.push(commands);
     return text;
