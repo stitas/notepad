@@ -8,14 +8,16 @@ type EditorProps = {
 
 export default function Editor({ doc, onChange }: EditorProps) {
   return (
-    <div className='flex border-t border-gray-300'>
-      <LineNumberGutter lineCount={doc.textBuffer.getLineCount()} />
-      <textarea
-        className="w-full flex-1 resize-none font-inherit-mono p-0 focus:outline-none overflow-x whitespace-pre"
-        value={doc.textBuffer.getText()}
-        onChange={(e) => onChange(e.target.value)}
-      />
+    <div className="min-h-0 flex-1 overflow-auto border-t border-base-300">
+      <div className="flex min-h-full w-max min-w-full">
+        <LineNumberGutter lineCount={doc.textBuffer.getLineCount()} />
+        <textarea
+          className="field-sizing-content min-w-0 flex-auto resize-none overflow-hidden font-inherit-mono p-0 whitespace-pre focus:outline-none"
+          wrap="off"
+          value={doc.textBuffer.getText()}
+          onChange={(e) => onChange(e.target.value)}
+        />
+      </div>
     </div>
-    
   );
 }
