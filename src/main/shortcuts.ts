@@ -19,7 +19,11 @@ const shortcuts: Record<MenuCommand, Shortcut> = {
 
 export const getAccelerator = (command: MenuCommand): string => {
   const shortcut = shortcuts[command];
-  return [shortcut.modifier, ...(shortcut.shift ? ['Shift'] : []), shortcut.key].join('+',);
+  return [
+    shortcut.modifier,
+    ...(shortcut.shift ? ['Shift'] : []),
+    shortcut.key,
+  ].join('+');
 };
 
 export const resolveShortcut = (input: Input): MenuCommand | undefined => {
