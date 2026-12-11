@@ -178,6 +178,89 @@ test('menu save commands do nothing when no document is open', async () => {
   expect(fileApi.saveFileAs).not.toHaveBeenCalled();
 });
 
+test('menu undo and redo act once on the currently active document', async () => {
+  openDocuments();
+  const [first, second] = store.getState().editor.documents;
+  store.dispatch(
+    documentEdited({ documentId: first.documentId, text: 'first!' }),
+  );
+  store.dispatch(
+    documentEdited({ documentId: second.documentId, text: 'second!' }),
+  );
+  store.dispatch(
+    documentEdited({ documentId: second.documentId, text: 'second!!' }),
+  );
+  await renderApp();
+  const textarea = container.querySelector('textarea')!;
+
+  await sendMenuCommand('undo');
+  expect(textarea.value).toBe('second!');
+  expect(store.getState().editor.documents[1].revision).toBe(3);
+
+  await act(() => store.dispatch(activeDocumentChanged(first.documentId)));
+  await sendMenuCommand('undo');
+  expect(textarea.value).toBe('first');
+  await sendMenuCommand('redo');
+  expect(textarea.value).toBe('first!');
+
+  await act(() => store.dispatch(activeDocumentChanged(second.documentId)));
+  expect(textarea.value).toBe('second!');
+  await sendMenuCommand('redo');
+  expect(textarea.value).toBe('second!!');
+  expect(store.getState().editor.documents[1].revision).toBe(4);
+});
+
+test('menu undo and redo do nothing when no document is open', async () => {
+  await renderApp();
+  const snapshot = store.getState();
+
+  await sendMenuCommand('undo');
+  await sendMenuCommand('redo');
+
+  expect(store.getState()).toBe(snapshot);
+  expect(container.querySelector('textarea')).toBeNull();
+});
+
+test('repeated undo after a line deletion does not alternate between deleting and restoring it', async () => {
+  const original = 'first\nsecond\nthird';
+  const deleted = 'first\nthird';
+  store.dispatch(
+    fileOpened({
+      filePath: '/lines.txt',
+      fileName: 'lines.txt',
+      encoding: 'utf-8',
+      text: original,
+    }),
+  );
+  await renderApp();
+  const textarea = container.querySelector('textarea')!;
+
+  await act(() => {
+    const setValue = Object.getOwnPropertyDescriptor(
+      HTMLTextAreaElement.prototype,
+      'value',
+    )!.set!;
+    setValue.call(textarea, deleted);
+    textarea.dispatchEvent(
+      new InputEvent('input', {
+        bubbles: true,
+        inputType: 'deleteContentForward',
+      }),
+    );
+  });
+  expect(textarea.value).toBe(deleted);
+
+  for (let i = 0; i < 3; i++) {
+    await sendMenuCommand('undo');
+    expect(textarea.value).toBe(original);
+    expect(store.getState().editor.documents[0].revision).toBe(2);
+  }
+
+  await sendMenuCommand('redo');
+  expect(textarea.value).toBe(deleted);
+  expect(store.getState().editor.documents[0].revision).toBe(3);
+});
+
 test('failed file actions show the error message', async () => {
   const alert = vi.fn();
   vi.stubGlobal('alert', alert);
