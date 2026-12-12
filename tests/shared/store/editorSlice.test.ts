@@ -12,7 +12,7 @@ import editorReducer, {
   fileOpened,
   selectActiveDocument,
   selectDocuments,
-} from '../../../src/shared/store/editorSlice';
+} from '../../../src/shared/store/editor/editorSlice';
 import { createAppStore } from '../../../src/shared/store/store';
 import { createFakeFileApi } from '../../helpers/fakeFileApi';
 
