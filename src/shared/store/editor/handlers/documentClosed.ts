@@ -1,6 +1,6 @@
-import { Draft } from "immer";
-import { PayloadAction } from "@reduxjs/toolkit";
-import { EditorSessionState } from "../editorSlice";
+import { Draft } from 'immer';
+import { PayloadAction } from '@reduxjs/toolkit';
+import { EditorSessionState } from '../editorSlice';
 
 export function handleDocumentClose(
   state: Draft<EditorSessionState>,
@@ -22,6 +22,8 @@ export function handleDocumentClose(
   state.documents.splice(index, 1);
 
   if (state.activeDocumentId === payload) {
-    state.activeDocumentId = state.documents[Math.min(index, state.documents.length - 1)]?.documentId ?? null;
+    state.activeDocumentId =
+      state.documents[Math.min(index, state.documents.length - 1)]
+        ?.documentId ?? null;
   }
 }
