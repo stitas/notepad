@@ -8,6 +8,9 @@ import {
   documentRedo,
   selectActiveDocument,
   selectDocuments,
+  MoveDirection,
+  documentMoved,
+  documentClosed,
 } from '../../shared/store/editorSlice';
 import {
   openDocument,
@@ -45,6 +48,11 @@ export function useEditorSession() {
   // Edit
   const undo = (documentId: string) => dispatch(documentUndo(documentId));
   const redo = (documentId: string) => dispatch(documentRedo(documentId));
+
+  // Tabs
+  const move = (documentId: string, direction: MoveDirection) =>
+    dispatch(documentMoved({ documentId, direction }));
+  const close = (documentId: string) => dispatch(documentClosed(documentId));
 
   // Runs `action` on the document that is active now, not when the effect ran.
   const withActiveDocument = (action: (documentId: string) => unknown) => {
@@ -89,5 +97,7 @@ export function useEditorSession() {
     openDocument: open,
     saveDocument: save,
     saveDocumentAs: saveAs,
+    moveDocument: move,
+    closeDocument: close,
   };
 }
