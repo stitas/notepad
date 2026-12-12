@@ -29,7 +29,7 @@ export default function EditorPane({
 }: EditorPaneProps) {
   return (
     <section
-      className="flex min-h-0 min-w-64 flex-1 flex-col"
+      className="flex h-full min-h-0 min-w-0 flex-1 flex-col overflow-hidden"
       onFocusCapture={onSelect}
       onPointerDown={onSelect}
     >
