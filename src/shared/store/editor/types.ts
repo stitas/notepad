@@ -1,4 +1,4 @@
-import { EditorDocument } from "../../models/EditorDocument";
+import { EditorDocument } from '../../models/EditorDocument';
 
 export interface EditorSessionState {
   documents: EditorDocument[];
