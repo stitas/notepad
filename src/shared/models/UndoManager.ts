@@ -17,13 +17,21 @@ export class UndoManager {
 
     let oldEnd = oldText.length;
     let newEnd = newText.length;
-    while (oldEnd > start && newEnd > start && oldText[oldEnd - 1] === newText[newEnd - 1]) {
+    while (
+      oldEnd > start &&
+      newEnd > start &&
+      oldText[oldEnd - 1] === newText[newEnd - 1]
+    ) {
       oldEnd--;
       newEnd--;
     }
 
     this.undoStack.push(
-      new EditCommand(start, oldText.slice(start, oldEnd), newText.slice(start, newEnd)),
+      new EditCommand(
+        start,
+        oldText.slice(start, oldEnd),
+        newText.slice(start, newEnd),
+      ),
     );
     this.redoStack = [];
   }

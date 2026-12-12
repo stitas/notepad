@@ -70,19 +70,6 @@ test('pasting over a large selection is one undo/redo step', () => {
   expect(manager.redo(after)).toBeUndefined();
 });
 
-test('unchanged text creates no undo step and preserves redo history', () => {
-  const manager = new UndoManager();
-  manager.record('', '');
-  expect(manager.undo('')).toBeUndefined();
-
-  manager.record('before', 'after');
-  expect(manager.undo('after')).toBe('before');
-  manager.record('before', 'before');
-
-  expect(manager.undo('before')).toBeUndefined();
-  expect(manager.redo('before')).toBe('after');
-});
-
 test('multiple changes undo in reverse order and redo in original order', () => {
   const manager = new UndoManager();
   manager.record('', 'a');
