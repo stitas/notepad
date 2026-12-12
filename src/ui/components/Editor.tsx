@@ -8,11 +8,7 @@ type EditorProps = {
   onChange: (text: string) => void;
 };
 
-export default function Editor({
-  doc,
-  isActive,
-  onChange,
-}: EditorProps) {
+export default function Editor({ doc, isActive, onChange }: EditorProps) {
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const tabSize = 4; // TODO later export to settings?
 

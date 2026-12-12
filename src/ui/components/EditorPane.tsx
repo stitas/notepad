@@ -44,11 +44,7 @@ export default function EditorPane({
         onClose={onClose}
       />
 
-      <Editor
-        doc={doc}
-        isActive={isActive}
-        onChange={onChange}
-      />
+      <Editor doc={doc} isActive={isActive} onChange={onChange} />
     </section>
   );
 }

@@ -50,7 +50,8 @@ export function useEditorSession() {
   const redo = (documentId: string) => dispatch(documentRedo(documentId));
 
   // Tabs
-  const move = (documentId: string, direction: MoveDirection) => dispatch(documentMoved({ documentId, direction }));
+  const move = (documentId: string, direction: MoveDirection) =>
+    dispatch(documentMoved({ documentId, direction }));
   const close = (documentId: string) => dispatch(documentClosed(documentId));
 
   // Runs `action` on the document that is active now, not when the effect ran.

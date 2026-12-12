@@ -136,7 +136,9 @@ function handleDocumentClose(
   state.documents.splice(index, 1);
 
   if (state.activeDocumentId === payload) {
-    state.activeDocumentId = state.documents[Math.min(index, state.documents.length - 1)]?.documentId ?? null;
+    state.activeDocumentId =
+      state.documents[Math.min(index, state.documents.length - 1)]
+        ?.documentId ?? null;
   }
 }
 

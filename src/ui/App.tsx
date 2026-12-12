@@ -17,19 +17,14 @@ export default function App() {
   return (
     <main className="flex h-screen flex-col overflow-hidden">
       {documents.length > 0 ? (
-        <Group
-          orientation="horizontal"
-          className="min-h-0 flex-1"
-        >
+        <Group orientation="horizontal" className="min-h-0 flex-1">
           {documents.map((doc, index) => {
             const id = doc.documentId;
 
             return (
               <Fragment key={id}>
                 {index > 0 && (
-                  <Separator
-                    className="w-1 bg-base-300 transition-colors hover:bg-primary"
-                  />
+                  <Separator className="w-1 bg-base-300 transition-colors hover:bg-primary" />
                 )}
 
                 <Panel
