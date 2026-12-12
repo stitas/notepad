@@ -1,0 +1,6 @@
+import { EditorDocument } from "../../models/EditorDocument";
+
+export interface EditorSessionState {
+  documents: EditorDocument[];
+  activeDocumentId: string | null;
+}

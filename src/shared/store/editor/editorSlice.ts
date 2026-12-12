@@ -7,12 +7,7 @@ import { handleDocumentRedo } from './handlers/documentRedo';
 import { handleDocumentSaved } from './handlers/documentSaved';
 import { handleDocumentMove } from './handlers/documentMoved';
 import { handleDocumentClose } from './handlers/documentClosed';
-import { EditorDocument } from '../../models/EditorDocument';
-
-export interface EditorSessionState {
-  documents: EditorDocument[];
-  activeDocumentId: string | null;
-}
+import { EditorSessionState } from './types';
 
 const initialState: EditorSessionState = {
   documents: [],

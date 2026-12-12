@@ -1,6 +1,6 @@
 import { Draft } from 'immer';
 import { PayloadAction } from '@reduxjs/toolkit';
-import { EditorSessionState } from '../editorSlice';
+import { EditorSessionState } from '../types';
 
 export function handleDocumentUndo(
   state: Draft<EditorSessionState>,

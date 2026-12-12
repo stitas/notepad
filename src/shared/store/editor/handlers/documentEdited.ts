@@ -1,6 +1,6 @@
 import { Draft } from 'immer';
 import { PayloadAction } from '@reduxjs/toolkit';
-import { EditorSessionState } from '../editorSlice';
+import { EditorSessionState } from '../types';
 
 type DocumentEditedPayload = { documentId: string; text: string };
 

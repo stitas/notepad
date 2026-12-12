@@ -2,7 +2,7 @@ import { Draft } from 'immer';
 import { OpenedFilePayload } from '../../../ipc/files';
 import { PayloadAction } from '@reduxjs/toolkit';
 import { EditorDocument } from '../../../models/EditorDocument';
-import { EditorSessionState } from '../editorSlice';
+import { EditorSessionState } from '../types';
 
 type FileOpenedPayload = OpenedFilePayload & { documentId: string };
 
