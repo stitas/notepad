@@ -4,10 +4,15 @@ import LineNumberGutter from './LineNumberGutter';
 
 type EditorProps = {
   doc: EditorDocument;
+  isActive: boolean;
   onChange: (text: string) => void;
 };
 
-export default function Editor({ doc, onChange }: EditorProps) {
+export default function Editor({
+  doc,
+  isActive,
+  onChange,
+}: EditorProps) {
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const tabSize = 4; // TODO later export to settings?
 
@@ -34,7 +39,11 @@ export default function Editor({ doc, onChange }: EditorProps) {
   }
 
   return (
-    <div className="min-h-0 flex-1 overflow-auto border-t border-base-300">
+    <div
+      className={`min-h-0 flex-1 overflow-auto border-t-2 ${
+        isActive ? 'border-primary' : 'border-base-300'
+      }`}
+    >
       <div className="flex min-h-full w-max min-w-full">
         <LineNumberGutter lineCount={doc.textBuffer.getLineCount()} />
         <textarea
