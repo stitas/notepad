@@ -27,7 +27,7 @@ type DocumentSavedPayload = {
 type DocumentMovedPayload = {
   documentId: string;
   direction: MoveDirection;
-}
+};
 
 function prepareFileOpened(file: OpenedFilePayload) {
   return { payload: { ...file, documentId: crypto.randomUUID() } };
@@ -98,7 +98,7 @@ function handleDocumentMove(
 ) {
   const index = state.documents.findIndex(
     (doc) => doc.documentId === payload.documentId,
-  )
+  );
 
   if (index === -1) {
     return;
@@ -109,7 +109,7 @@ function handleDocumentMove(
   if (targetIndex < 0 || targetIndex >= state.documents.length) {
     return;
   }
-  
+
   // Switch document places
   const tmpDoc = state.documents[targetIndex];
   state.documents[targetIndex] = state.documents[index];
@@ -120,9 +120,7 @@ function handleDocumentClose(
   state: Draft<EditorSessionState>,
   { payload }: PayloadAction<string>,
 ) {
-  const index = state.documents.findIndex(
-    (doc) => doc.documentId === payload,
-  )
+  const index = state.documents.findIndex((doc) => doc.documentId === payload);
 
   if (index === -1) {
     return;
@@ -135,7 +133,11 @@ function handleDocumentClose(
     return;
   }
 
-  state.documents.splice(index, index);
+  state.documents.splice(index, 1);
+
+  if (state.activeDocumentId === payload) {
+    state.activeDocumentId = state.documents[Math.min(index, state.documents.length - 1)]?.documentId ?? null;
+  }
 }
 
 const editorSlice = createSlice({

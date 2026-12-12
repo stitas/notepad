@@ -7,6 +7,8 @@ import editorReducer, {
   documentSaved,
   documentUndo,
   documentRedo,
+  documentMoved,
+  documentClosed,
   fileOpened,
   selectActiveDocument,
   selectDocuments,
@@ -92,6 +94,8 @@ test('actions targeting missing documents leave state unchanged', () => {
   store.dispatch(activeDocumentChanged('missing'));
   store.dispatch(documentUndo('missing'));
   store.dispatch(documentRedo('missing'));
+  store.dispatch(documentMoved({ documentId: 'missing', direction: 'left' }));
+  store.dispatch(documentClosed('missing'));
 
   expect(store.getState()).toBe(snapshot);
 });
@@ -300,4 +304,133 @@ test('undo and redo without available history preserve the Redux state', () => {
   store.dispatch(documentEdited({ documentId, text: firstFile.text }));
 
   expect(store.getState()).toBe(snapshot);
+});
+
+function openFourDocuments() {
+  const store = createAppStore(createFakeFileApi());
+  for (let index = 0; index < 4; index++) {
+    store.dispatch(fileOpened({ ...firstFile, filePath: `/${index}.txt` }));
+  }
+  return store;
+}
+
+test.each([
+  { direction: 'left' as const, activeIndex: 1, order: [1, 0, 2, 3] },
+  { direction: 'right' as const, activeIndex: 1, order: [0, 2, 1, 3] },
+  { direction: 'left' as const, activeIndex: 3, order: [1, 0, 2, 3] },
+  { direction: 'right' as const, activeIndex: 3, order: [0, 2, 1, 3] },
+])(
+  'moving a document $direction swaps only its neighbor with active index $activeIndex',
+  ({ direction, activeIndex, order }) => {
+    const store = openFourDocuments();
+    const documentId = store.getState().editor.documents[1].documentId;
+    store.dispatch(documentEdited({ documentId, text: 'unsaved text' }));
+    store.dispatch(
+      activeDocumentChanged(
+        store.getState().editor.documents[activeIndex].documentId,
+      ),
+    );
+    const snapshot = store.getState();
+    const { documents, activeDocumentId } = snapshot.editor;
+
+    store.dispatch(documentMoved({ documentId, direction }));
+
+    const state = store.getState();
+    order.forEach((originalIndex, index) => {
+      expect(state.editor.documents[index]).toBe(documents[originalIndex]);
+    });
+    expect(state.editor.activeDocumentId).toBe(activeDocumentId);
+    expect(selectActiveDocument(state)).toBe(documents[activeIndex]);
+
+    store.dispatch(documentUndo(documentId));
+    const moved = store.getState().editor.documents[order.indexOf(1)];
+    expect(moved.textBuffer.getText()).toBe(firstFile.text);
+    expect(documents[1].textBuffer.getText()).toBe('unsaved text');
+  },
+);
+
+test.each([
+  { index: 0, direction: 'left' as const },
+  { index: 3, direction: 'right' as const },
+])(
+  'moving document $index beyond the $direction boundary does nothing',
+  ({ index, direction }) => {
+    const store = openFourDocuments();
+    const snapshot = store.getState();
+
+    store.dispatch(
+      documentMoved({
+        documentId: snapshot.editor.documents[index].documentId,
+        direction,
+      }),
+    );
+
+    expect(store.getState()).toBe(snapshot);
+  },
+);
+
+test.each([
+  { closeIndex: 0, activeIndex: 0, nextActiveIndex: 1 },
+  { closeIndex: 1, activeIndex: 1, nextActiveIndex: 2 },
+  { closeIndex: 2, activeIndex: 2, nextActiveIndex: 3 },
+  { closeIndex: 3, activeIndex: 3, nextActiveIndex: 2 },
+  { closeIndex: 0, activeIndex: 3, nextActiveIndex: 3 },
+  { closeIndex: 1, activeIndex: 3, nextActiveIndex: 3 },
+  { closeIndex: 2, activeIndex: 0, nextActiveIndex: 0 },
+  { closeIndex: 3, activeIndex: 0, nextActiveIndex: 0 },
+])(
+  'closing document $closeIndex removes only it and selects document $nextActiveIndex (active index $activeIndex)',
+  ({ closeIndex, activeIndex, nextActiveIndex }) => {
+    const store = openFourDocuments();
+    const { documents } = store.getState().editor;
+    store.dispatch(activeDocumentChanged(documents[activeIndex].documentId));
+    const snapshot = store.getState();
+
+    store.dispatch(documentClosed(documents[closeIndex].documentId));
+
+    const state = store.getState();
+    const remaining = documents.filter((_, index) => index !== closeIndex);
+    expect(state.editor.documents).toHaveLength(3);
+    remaining.forEach((doc, index) => {
+      expect(state.editor.documents[index]).toBe(doc);
+    });
+    expect(state.editor.activeDocumentId).toBe(
+      documents[nextActiveIndex].documentId,
+    );
+    expect(selectActiveDocument(state)).toBe(documents[nextActiveIndex]);
+    expect(snapshot.editor.documents).toBe(documents);
+    expect(documents).toHaveLength(4);
+  },
+);
+
+test('closing the last document clears the active document', () => {
+  const store = createAppStore(createFakeFileApi());
+  store.dispatch(fileOpened(firstFile));
+  const { activeDocumentId } = store.getState().editor;
+
+  store.dispatch(documentClosed(activeDocumentId!));
+
+  expect(selectDocuments(store.getState())).toEqual([]);
+  expect(store.getState().editor.activeDocumentId).toBeNull();
+  expect(selectActiveDocument(store.getState())).toBeUndefined();
+});
+
+test('dirty documents cannot be closed until their latest revision is saved', () => {
+  const store = openFourDocuments();
+  const { documentId } = store.getState().editor.documents[1];
+  store.dispatch(activeDocumentChanged(documentId));
+  store.dispatch(documentEdited({ documentId, text: 'unsaved' }));
+  const snapshot = store.getState();
+
+  store.dispatch(documentClosed(documentId));
+
+  expect(store.getState()).toBe(snapshot);
+
+  store.dispatch(documentSaved({ documentId, revision: 1 }));
+  store.dispatch(documentClosed(documentId));
+
+  expect(
+    store.getState().editor.documents.map((doc) => doc.documentId),
+  ).not.toContain(documentId);
+  expect(store.getState().editor.documents).toHaveLength(3);
 });
