@@ -12,11 +12,12 @@
   },
   "main": ".vite/build/main.cjs",
   "scripts": {
+    "prepare": "husky",
     "start": "electron-forge start",
     "package": "electron-forge package",
     "make": "electron-forge make",
     "release": "electron-forge release",
-    "lint": "oxlint && oxfmt --check",
+    "lint": "oxlint --deny-warnings && oxfmt --check",
     "lint:fix": "oxlint --fix && oxfmt --write",
     "typecheck": "tsc --noEmit",
     "test": "vitest run"
@@ -36,7 +37,9 @@
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.1",
     "electron": "45.6.1",
+    "husky": "^9.1.7",
     "jsdom": "^31.0.1",
+    "lint-staged": "^17.7.0",
     "oxfmt": "^0.41.0",
     "oxlint": "^1.96.0",
     "typescript": "^6.0.3",
@@ -53,5 +56,12 @@
     "react-dom": "^19.3.1",
     "react-redux": "^9.3.1",
     "tailwindcss": "^4.3.5"
+  },
+  "lint-staged": {
+    "*.{js,jsx,ts,tsx,mjs,cjs,mts,cts}": [
+      "oxlint --fix --deny-warnings",
+      "oxfmt --no-error-on-unmatched-pattern"
+    ],
+    "*.{json,jsonc,md,css,html,yml,yaml}": "oxfmt --no-error-on-unmatched-pattern"
   }
 }

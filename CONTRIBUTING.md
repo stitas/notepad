@@ -9,7 +9,7 @@
 
 | Type        | Use for                     | Example                    |
 | ----------- | --------------------------- | -------------------------- |
-| `feature/`  | New functionality           | `feature/12-find-replace`  |
+| `feat/`     | New functionality           | `feat/12-find-replace`     |
 | `fix/`      | Bug fixes                   | `fix/15-save-dialog-crash` |
 | `refactor/` | Code changes, same behavior | `refactor/18-editor-state` |
 | `docs/`     | Documentation only          | `docs/21-update-readme`    |
@@ -17,7 +17,16 @@
 
 Use lowercase words joined with hyphens.
 
+Create the branch from the issue, so it and its PR are linked to the issue:
+
+```
+gh issue develop <issue-number> --name <type>/<issue-number>-<short-description> --checkout
+```
+
 ## Commits
+
+Git hooks are installed by `npm install` ([husky](https://typicode.github.io/husky/) and [lint-staged](https://github.com/lint-staged/lint-staged)).
+Before each commit they fix lint issues and format the staged files.
 
 Use the format `<type>(#<issue-number>): <description>`:
 
@@ -29,15 +38,21 @@ docs(#21): add setup steps to README
 chore(#23): update electron to v33
 ```
 
-- Types: `feat`, `fix`, `refactor`, `docs`, `chore`, `style`, `test`.
+- Types: `feat`, `fix`, `refactor`, `docs`, `chore`, `revert`, `style`, `test`, `wip`.
 - Write the description in present tense, starting with a lowercase verb ("add", not "added").
 - Keep the first line under 72 characters.
 - Make one logical change per commit.
 
 ## Pull requests
 
-1. Run `npm run lint` and `npm run typecheck` before pushing.
-2. Open a pull request into `master`.
-   Add `Closes #<issue-number>` to the description so the issue closes on merge.
+1. Run `npm run lint`, `npm run typecheck` and `npm test` before pushing.
+2. Open a pull request into `master`. Title it like a commit: `feat(#12): add find and replace`.
 3. Get at least one review before merging.
-4. Squash and merge, then delete the branch.
+4. Squash and merge. (The title will become a commit on `master`)
+
+CI checks every pull request:
+
+- **CI:** lint, format, typecheck, tests, and that the app packages. Tests and
+  packaging run on both Linux and Windows.
+- **PR conventions:** checks the branch name and PR title, and links the PR to
+  the issue from the branch name so the issue closes on merge.
