@@ -5,6 +5,8 @@ import editorReducer, {
   activeDocumentChanged,
   documentEdited,
   documentSaved,
+  documentUndo,
+  documentRedo,
   fileOpened,
   selectActiveDocument,
   selectDocuments,
@@ -88,6 +90,8 @@ test('actions targeting missing documents leave state unchanged', () => {
 
   store.dispatch(documentEdited({ documentId: 'missing', text: 'text' }));
   store.dispatch(activeDocumentChanged('missing'));
+  store.dispatch(documentUndo('missing'));
+  store.dispatch(documentRedo('missing'));
 
   expect(store.getState()).toBe(snapshot);
 });
@@ -184,6 +188,8 @@ test('middleware accepts domain classes and still flags unsupported values', () 
     store.dispatch(fileOpened(firstFile));
     const documentId = store.getState().editor.activeDocumentId!;
     store.dispatch(documentEdited({ documentId, text: 'edited' }));
+    store.dispatch(documentUndo(documentId));
+    store.dispatch(documentRedo(documentId));
     expect(error).not.toHaveBeenCalled();
 
     store.dispatch({ type: 'test/nonserializable', payload: new Date(0) });
@@ -244,6 +250,54 @@ test('saving a missing document leaves state unchanged', () => {
   const snapshot = store.getState();
 
   store.dispatch(documentSaved({ documentId: 'missing', revision: 0 }));
+
+  expect(store.getState()).toBe(snapshot);
+});
+
+test('documents keep independent undo history without mutating Redux snapshots', () => {
+  const store = createAppStore(createFakeFileApi());
+  store.dispatch(fileOpened(firstFile));
+  store.dispatch(fileOpened(secondFile));
+  const [first, second] = store.getState().editor.documents;
+  store.dispatch(
+    documentEdited({ documentId: first.documentId, text: 'first!' }),
+  );
+  store.dispatch(
+    documentEdited({ documentId: second.documentId, text: 'second!' }),
+  );
+  const edited = store.getState();
+
+  store.dispatch(documentUndo(first.documentId));
+
+  const undone = store.getState();
+  expect(undone.editor.documents[0].textBuffer.getText()).toBe('first');
+  expect(undone.editor.documents[0]).toMatchObject({
+    revision: 2,
+    isDirty: true,
+  });
+  expect(undone.editor.documents[1]).toBe(edited.editor.documents[1]);
+  expect(undone.editor.activeDocumentId).toBe(second.documentId);
+  expect(edited.editor.documents[0].textBuffer.getText()).toBe('first!');
+
+  store.dispatch(documentUndo(second.documentId));
+  store.dispatch(documentRedo(first.documentId));
+
+  const redone = store.getState();
+  expect(redone.editor.documents[0].textBuffer.getText()).toBe('first!');
+  expect(redone.editor.documents[1].textBuffer.getText()).toBe('second');
+  expect(undone.editor.documents[0].textBuffer.getText()).toBe('first');
+  expect(undone.editor.documents[1].textBuffer.getText()).toBe('second!');
+});
+
+test('undo and redo without available history preserve the Redux state', () => {
+  const store = createAppStore(createFakeFileApi());
+  store.dispatch(fileOpened(firstFile));
+  const snapshot = store.getState();
+  const documentId = snapshot.editor.activeDocumentId!;
+
+  store.dispatch(documentUndo(documentId));
+  store.dispatch(documentRedo(documentId));
+  store.dispatch(documentEdited({ documentId, text: firstFile.text }));
 
   expect(store.getState()).toBe(snapshot);
 });

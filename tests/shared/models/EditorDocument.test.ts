@@ -66,3 +66,76 @@ test('Immer tracks document methods and nested buffer changes without mutating t
   expect(original.isDirty).toBe(false);
   expect(original.revision).toBe(0);
 });
+
+test('undo and redo update the text, revision, and dirty flag after saving', () => {
+  const doc = new EditorDocument({ text: 'hello' });
+  doc.edit('hello!');
+  doc.markSaved(doc.revision);
+  expect(doc.isDirty).toBe(false);
+
+  doc.undo();
+  expect(doc.textBuffer.getText()).toBe('hello');
+  expect(doc).toMatchObject({ revision: 2, isDirty: true });
+
+  doc.markSaved(doc.revision);
+  doc.redo();
+  expect(doc.textBuffer.getText()).toBe('hello!');
+  expect(doc).toMatchObject({ revision: 3, isDirty: true });
+
+  doc.markSaved(2);
+  expect(doc.isDirty).toBe(true);
+});
+
+test('empty history and unchanged edits do not mark a document dirty', () => {
+  const doc = new EditorDocument({ text: 'hello' });
+
+  doc.undo();
+  doc.redo();
+  doc.edit('hello');
+
+  expect(doc.textBuffer.getText()).toBe('hello');
+  expect(doc).toMatchObject({ revision: 0, isDirty: false });
+});
+
+test('an unchanged edit after undo preserves redo history', () => {
+  const doc = new EditorDocument({ text: 'hello' });
+  doc.edit('hello!');
+  doc.undo();
+  doc.edit('hello');
+  expect(doc.revision).toBe(2);
+
+  doc.redo();
+
+  expect(doc.textBuffer.getText()).toBe('hello!');
+  expect(doc.revision).toBe(3);
+});
+
+test('undo and redo preserve normalized text from a CRLF document', () => {
+  const doc = new EditorDocument({ text: 'first\r\nlast' });
+  expect(doc.textBuffer.getText()).toBe('first\nlast');
+
+  // Textarea edits use LF even when the file was opened with CRLF.
+  doc.edit('first\nlast!');
+  expect(doc.textBuffer.getText()).toBe('first\nlast!');
+  doc.undo();
+  expect(doc.textBuffer.getText()).toBe('first\nlast');
+  doc.redo();
+  expect(doc.textBuffer.getText()).toBe('first\nlast!');
+});
+
+test('unchanged normalized text from a CRLF document preserves redo history', () => {
+  const doc = new EditorDocument({ text: 'first\r\nlast' });
+  const normalizedText = doc.textBuffer.getText();
+  expect(normalizedText).toBe('first\nlast');
+  doc.edit(normalizedText);
+  expect(doc).toMatchObject({ revision: 0, isDirty: false });
+
+  doc.edit('first\nlast!');
+  doc.undo();
+  doc.edit(normalizedText);
+  expect(doc.revision).toBe(2);
+
+  doc.redo();
+  expect(doc.textBuffer.getText()).toBe('first\nlast!');
+  expect(doc.revision).toBe(3);
+});

@@ -1,11 +1,15 @@
 import { BrowserWindow, Menu } from 'electron';
 import { IpcChannels } from '../shared/ipc/channels';
 import type { MenuCommand } from '../shared/ipc/menu';
+import { registerKeyboardShortcuts } from './ipc/commandHandlers';
+import { getAccelerator } from './shortcuts';
 
 export const createMenu = (window: BrowserWindow) => {
-  // The menu only tells the UI what was clicked; the UI does the file work.
+  // The menu only tells the UI what was clicked; the UI handles the command.
   const send = (command: MenuCommand) =>
     window.webContents.send(IpcChannels.MenuCommand, command);
+
+  registerKeyboardShortcuts(window, send);
 
   const menu = Menu.buildFromTemplate([
     {
@@ -13,24 +17,38 @@ export const createMenu = (window: BrowserWindow) => {
       submenu: [
         {
           label: 'Open file...',
-          accelerator: 'CmdOrCtrl+O',
+          accelerator: getAccelerator('open'),
           click: () => send('open'),
         },
         {
           label: 'Save',
-          accelerator: 'CmdOrCtrl+S',
+          accelerator: getAccelerator('save'),
           click: () => send('save'),
         },
         {
           label: 'Save as...',
-          accelerator: 'CmdOrCtrl+Shift+S',
+          accelerator: getAccelerator('saveAs'),
           click: () => send('saveAs'),
         },
         { type: 'separator' },
         { role: 'quit' },
       ],
     },
-    { role: 'editMenu' },
+    {
+      label: 'Edit',
+      submenu: [
+        {
+          label: 'Undo',
+          accelerator: getAccelerator('undo'),
+          click: () => send('undo'),
+        },
+        {
+          label: 'Redo',
+          accelerator: getAccelerator('redo'),
+          click: () => send('redo'),
+        },
+      ],
+    },
     { role: 'viewMenu' },
   ]);
   Menu.setApplicationMenu(menu);
