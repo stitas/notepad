@@ -47,7 +47,6 @@
     "@reduxjs/toolkit": "^2.16.0",
     "@tailwindcss/vite": "^4.3.5",
     "daisyui": "^5.8.3",
-    "diff": "^9.0.0",
     "electron-squirrel-startup": "^1.0.1",
     "immer": "^11.2.14",
     "react": "^19.3.1",

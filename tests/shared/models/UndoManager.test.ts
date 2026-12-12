@@ -9,7 +9,12 @@ test('empty undo and redo stacks leave no change to apply', () => {
 });
 
 test.each([
+  { name: 'insertion at the start', before: 'world', after: 'hello world' },
   { name: 'insertion after unchanged text', before: 'hello', after: 'hello!' },
+  { name: 'deletion at the start', before: 'hello world', after: 'world' },
+  { name: 'deletion at the end', before: 'hello world', after: 'hello' },
+  { name: 'repeated text insertion', before: 'aaaa', after: 'aaaaaa' },
+  { name: 'repeated text deletion', before: 'aaaaaa', after: 'aaaa' },
   {
     name: 'deletion in the middle',
     before: 'hello brave world',
@@ -36,6 +41,7 @@ test.each([
     before: '😀 cat\nlast',
     after: '😀 kitten\nlast!',
   },
+  { name: 'emoji sharing a surrogate', before: 'a😀b', after: 'a😁b' },
   { name: 'empty document insertion', before: '', after: 'hello\nworld' },
   { name: 'whole document deletion', before: 'hello\nworld', after: '' },
 ])('$name is one complete undo/redo step', ({ before, after }) => {
@@ -47,6 +53,34 @@ test.each([
   expect(manager.redo(before)).toBe(after);
   expect(manager.redo(after)).toBeUndefined();
   expect(manager.undo(after)).toBe(before);
+});
+
+test('pasting over a large selection is one undo/redo step', () => {
+  const manager = new UndoManager();
+  const prefix = 'before\n'.repeat(10_000);
+  const suffix = '\nafter'.repeat(10_000);
+  const before = prefix + 'selected text\n'.repeat(10_000) + suffix;
+  const after = prefix + 'pasted text\n'.repeat(20_000) + suffix;
+
+  manager.record(before, after);
+
+  expect(manager.undo(after)).toBe(before);
+  expect(manager.undo(before)).toBeUndefined();
+  expect(manager.redo(before)).toBe(after);
+  expect(manager.redo(after)).toBeUndefined();
+});
+
+test('unchanged text creates no undo step and preserves redo history', () => {
+  const manager = new UndoManager();
+  manager.record('', '');
+  expect(manager.undo('')).toBeUndefined();
+
+  manager.record('before', 'after');
+  expect(manager.undo('after')).toBe('before');
+  manager.record('before', 'before');
+
+  expect(manager.undo('before')).toBeUndefined();
+  expect(manager.redo('before')).toBe('after');
 });
 
 test('multiple changes undo in reverse order and redo in original order', () => {
