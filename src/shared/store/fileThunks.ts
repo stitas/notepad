@@ -1,6 +1,6 @@
 import { createAsyncThunk } from '@reduxjs/toolkit';
 import type { FileApi, FileError } from '../ipc/files';
-import { documentSaved, fileOpened } from './editorSlice';
+import { documentSaved, fileOpened } from './editor/editorSlice';
 import type { AppDispatch, AppState } from './store';
 
 // File actions that talk to the main process. Each one resolves to `true` when

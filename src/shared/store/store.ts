@@ -4,7 +4,7 @@ import { EditorDocument } from '../models/EditorDocument';
 import { EditCommand } from '../models/EditCommand';
 import { TextBuffer } from '../models/TextBuffer';
 import { UndoManager } from '../models/UndoManager';
-import editorReducer from './editorSlice';
+import editorReducer from './editor/editorSlice';
 
 /**
  * Creates the Redux store. `fileApi` is passed to thunks as their extra
