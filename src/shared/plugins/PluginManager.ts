@@ -33,11 +33,15 @@ export class PluginManager {
     return this.loaded.get(pluginId);
   }
 
-  getLanguageIdForFile(fileName: string): string {
+  getPluginForFile(fileName: string): LanguagePlugin | undefined {
     const dot = fileName.lastIndexOf('.');
-    if (dot <= 0) return PLAINTEXT_LANGUAGE_ID;
+    if (dot <= 0) return undefined;
 
-    const plugin = this.getPluginForExtension(fileName.slice(dot));
+    return this.getPluginForExtension(fileName.slice(dot));
+  }
+
+  getLanguageIdForFile(fileName: string): string {
+    const plugin = this.getPluginForFile(fileName);
     return plugin?.getManifest().languageIds[0] ?? PLAINTEXT_LANGUAGE_ID;
   }
 

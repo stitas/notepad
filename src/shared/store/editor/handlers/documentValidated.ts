@@ -1,0 +1,23 @@
+import type { PayloadAction } from '@reduxjs/toolkit';
+import type { Draft } from 'immer';
+import type { DiagnosticError } from '../../../models/DiagnosticError';
+import type { Token } from '../../../models/Token';
+import type { EditorSessionState } from '../types';
+
+type DocumentValidatedPayload = {
+  documentId: string;
+  tokens: Token[];
+  errors: DiagnosticError[];
+};
+
+export function handleDocumentValidated(
+  state: Draft<EditorSessionState>,
+  { payload }: PayloadAction<DocumentValidatedPayload>,
+) {
+  const { documentId, tokens, errors } = payload;
+  const document = state.documents.find((doc) => doc.documentId === documentId);
+  if (!document) return;
+
+  document.tokens = tokens;
+  document.errors = errors;
+}
