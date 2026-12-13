@@ -3,7 +3,7 @@ import {
   documentEdited,
   fileOpened,
   selectActiveDocument,
-} from '../../../src/shared/store/editorSlice';
+} from '../../../src/shared/store/editor/editorSlice';
 import {
   openDocument,
   saveDocument,
