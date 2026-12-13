@@ -40,18 +40,24 @@ const token = (
   colorCode: '',
 });
 
-// `start` is the opening quote. Returns the column just past the closing
-// quote, or the line length if the string is not closed on this line.
-const scanString = (lineText: string, start: number): number => {
-  let col = start + 1;
+// `start` is the first character inside the string. Returns the column just
+// past the closing quote, or the line length if the string is not closed on
+// this line.
+const scanString = (
+  lineText: string,
+  start: number,
+): { end: number; closed: boolean } => {
+  let col = start;
   while (col < lineText.length) {
     const char = lineText[col];
-    if (char === '"') return col + 1;
+    if (char === '"') return { end: col + 1, closed: true };
     // A backslash escapes the next character, so `\"` does not end the string.
     col += char === '\\' ? 2 : 1;
   }
-  return lineText.length;
+  return { end: lineText.length, closed: false };
 };
+
+const NON_WHITESPACE = /\S/g;
 
 // The first non-whitespace character at or after (line, col), looking across
 // lines, so `"key"\n: 1` is still found to be a key.
@@ -61,8 +67,9 @@ const nextNonWhitespace = (
   col: number,
 ): string | undefined => {
   for (let current = line; current < lines.length; current++) {
-    const rest = current === line ? lines[current].slice(col) : lines[current];
-    const match = /\S/.exec(rest);
+    // lastIndex instead of slice(): no copy of the rest of a long line.
+    NON_WHITESPACE.lastIndex = current === line ? col : 0;
+    const match = NON_WHITESPACE.exec(lines[current]);
     if (match) return match[0];
   }
   return undefined;
@@ -77,16 +84,26 @@ export class JsonPlugin implements LanguagePlugin {
   tokenize(text: string): Token[] {
     const tokens: Token[] = [];
     const lines = text.split(/\r\n|\r|\n/);
+    // True while an unclosed string from an earlier line continues.
+    let inString = false;
 
     for (let line = 0; line < lines.length; line++) {
       const lineText = lines[line];
       let col = 0;
+      if (inString) {
+        // One token per line, so every token stays on a single line.
+        const { end, closed } = scanString(lineText, 0);
+        if (end > 0) tokens.push(token(line, 0, end, 'string'));
+        inString = !closed;
+        col = end;
+      }
       while (col < lineText.length) {
         const char = lineText[col];
         if (char === '"') {
-          const end = scanString(lineText, col);
-          const isKey = nextNonWhitespace(lines, line, end) === ':';
+          const { end, closed } = scanString(lineText, col + 1);
+          const isKey = closed && nextNonWhitespace(lines, line, end) === ':';
           tokens.push(token(line, col, end, isKey ? 'key' : 'string'));
+          inString = !closed;
           col = end;
           continue;
         }

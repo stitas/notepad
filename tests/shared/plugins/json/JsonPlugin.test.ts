@@ -89,10 +89,33 @@ test('escapes do not end a string', () => {
   expect(tokenize('"\\u00e9\\n"')[0].endCol).toBe(10);
 });
 
-test('an unclosed string ends at the end of its line', () => {
-  expect(tokenize('"abc\n]')).toEqual([
-    { line: 0, startCol: 0, endCol: 4, tokenType: 'string' },
-    { line: 1, startCol: 0, endCol: 1, tokenType: 'punctuation' },
+test('a string over several lines gives one token per line', () => {
+  expect(tokenize('"ab\ncd"\n]')).toEqual([
+    { line: 0, startCol: 0, endCol: 3, tokenType: 'string' },
+    { line: 1, startCol: 0, endCol: 3, tokenType: 'string' },
+    { line: 2, startCol: 0, endCol: 1, tokenType: 'punctuation' },
+  ]);
+  // Empty lines inside the string get no zero-width token.
+  expect(tokenize('"a\n\nb"')).toEqual([
+    { line: 0, startCol: 0, endCol: 2, tokenType: 'string' },
+    { line: 2, startCol: 0, endCol: 2, tokenType: 'string' },
+  ]);
+  // A multi-line string is never a key, even before a colon.
+  expect(types('"a\nb": 1')).toEqual([
+    'string',
+    'string',
+    'punctuation',
+    'number',
+  ]);
+});
+
+test('an unclosed string runs to the end of the text', () => {
+  expect(types('{"a": "oops\n}\n')).toEqual([
+    'punctuation',
+    'key',
+    'punctuation',
+    'string',
+    'string',
   ]);
   // A trailing backslash must not run past the line.
   expect(tokenize('"ab\\')[0].endCol).toBe(4);
@@ -156,6 +179,42 @@ test('tokenizes a full sample document', () => {
     'punctuation',
     'punctuation',
   ]);
+});
+
+test('skips characters that are not JSON', () => {
+  expect(types('{ @#% "a": ~1 ; }')).toEqual([
+    'punctuation',
+    'key',
+    'punctuation',
+    'number',
+    'punctuation',
+  ]);
+});
+
+test('invalid or truncated JSON does not throw', () => {
+  for (const text of [
+    '{"a": [1, tr',
+    '{"a',
+    '-',
+    '"\\',
+    '}}]]',
+    '1e',
+    '\\',
+    '\n\n',
+  ]) {
+    expect(() => tokenize(text)).not.toThrow();
+  }
+});
+
+test('a long single-line document stays fast', () => {
+  const entries = Array.from({ length: 100_000 }, (_, i) => `"k${i}":${i}`);
+  const text = `{${entries.join(',')}}`;
+
+  const start = performance.now();
+  const tokens = tokenize(text);
+  // key, colon, number and comma per entry; braces replace the last comma.
+  expect(tokens).toHaveLength(entries.length * 4 + 1);
+  expect(performance.now() - start).toBeLessThan(1000);
 });
 
 test('validate returns no errors yet', () => {
