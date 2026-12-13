@@ -1,7 +1,9 @@
+import type { TokenType } from './TokenType';
+
 export type Token = {
   line: number;
   startCol: number;
   endCol: number;
-  tokenType: string;
+  tokenType: TokenType;
   colorCode: string;
 };
