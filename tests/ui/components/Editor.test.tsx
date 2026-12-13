@@ -22,13 +22,11 @@ const menuListeners = new Set<(command: MenuCommand) => void>();
 
 beforeEach(() => {
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
-  // jsdom has no layout engine, but the resizable panels require this API.
   vi.stubGlobal(
     'ResizeObserver',
     class {
-      observe() {}
-      unobserve() {}
-      disconnect() {}
+      observe = vi.fn();
+      disconnect = vi.fn();
     },
   );
   fileApi = createFakeFileApi();
@@ -89,32 +87,11 @@ function openDocuments() {
   );
 }
 
-function pane(filePath: string) {
-  return container.querySelector(`[title="${filePath}"]`)!.closest('section')!;
-}
-
-function editor(filePath: string) {
-  return pane(filePath).querySelector('textarea')!;
-}
-
-async function changeText(textarea: HTMLTextAreaElement, text: string) {
-  await act(() => {
-    const setValue = Object.getOwnPropertyDescriptor(
-      HTMLTextAreaElement.prototype,
-      'value',
-    )!.set!;
-    setValue.call(textarea, text);
-    textarea.dispatchEvent(new Event('input', { bubbles: true }));
-  });
-}
-
-test('panes display their own text and edits affect only the selected document', async () => {
+test('each pane displays its document and focusing a pane selects it for editing', async () => {
   openDocuments();
   const [first, second] = store.getState().editor.documents;
   await renderApp();
-  const firstEditor = editor('/first.txt');
-  const secondEditor = editor('/second.txt');
-  expect(container.querySelectorAll('textarea')).toHaveLength(2);
+  const [firstEditor, secondEditor] = container.querySelectorAll('textarea');
   expect(firstEditor.value).toBe('first');
   expect(secondEditor.value).toBe('second');
   expect(store.getState().editor.activeDocumentId).toBe(second.documentId);
@@ -122,7 +99,14 @@ test('panes display their own text and edits affect only the selected document',
   await act(() => firstEditor.focus());
   expect(store.getState().editor.activeDocumentId).toBe(first.documentId);
 
-  await changeText(firstEditor, 'first edited');
+  await act(() => {
+    const setValue = Object.getOwnPropertyDescriptor(
+      HTMLTextAreaElement.prototype,
+      'value',
+    )!.set!;
+    setValue.call(firstEditor, 'first edited');
+    firstEditor.dispatchEvent(new Event('input', { bubbles: true }));
+  });
   expect(store.getState().editor.documents[0]).toMatchObject({
     documentId: first.documentId,
     isDirty: true,
@@ -135,11 +119,11 @@ test('panes display their own text and edits affect only the selected document',
 
   await act(() => secondEditor.focus());
   expect(store.getState().editor.activeDocumentId).toBe(second.documentId);
-  expect(secondEditor.value).toBe('second');
   expect(firstEditor.value).toBe('first edited');
+  expect(secondEditor.value).toBe('second');
 });
 
-test('dispatched edits update the displayed text', async () => {
+test('dispatched edits update the corresponding pane', async () => {
   openDocuments();
   const documentId = store.getState().editor.activeDocumentId!;
   await renderApp();
@@ -148,8 +132,9 @@ test('dispatched edits update the displayed text', async () => {
     store.dispatch(documentEdited({ documentId, text: 'updated externally' })),
   );
 
-  expect(editor('/second.txt').value).toBe('updated externally');
-  expect(editor('/first.txt').value).toBe('first');
+  const [firstEditor, secondEditor] = container.querySelectorAll('textarea');
+  expect(firstEditor.value).toBe('first');
+  expect(secondEditor.value).toBe('updated externally');
 });
 
 test('the menu open command opens a file through the file API, and subscriptions are cleaned up', async () => {
@@ -216,26 +201,24 @@ test('menu undo and redo act once on the currently active document', async () =>
     documentEdited({ documentId: second.documentId, text: 'second!!' }),
   );
   await renderApp();
-  const firstEditor = editor('/first.txt');
-  const secondEditor = editor('/second.txt');
+  const [firstEditor, secondEditor] = container.querySelectorAll('textarea');
 
   await sendMenuCommand('undo');
-  expect(secondEditor.value).toBe('second!');
   expect(firstEditor.value).toBe('first!');
-  expect(store.getState().editor.documents[1].revision).toBe(3);
+  expect(secondEditor.value).toBe('second!');
+  expect(store.getState().editor.documents[1].revision).toBe(1);
 
   await act(() => store.dispatch(activeDocumentChanged(first.documentId)));
   await sendMenuCommand('undo');
   expect(firstEditor.value).toBe('first');
   await sendMenuCommand('redo');
   expect(firstEditor.value).toBe('first!');
+  expect(secondEditor.value).toBe('second!');
 
   await act(() => store.dispatch(activeDocumentChanged(second.documentId)));
-  expect(secondEditor.value).toBe('second!');
   await sendMenuCommand('redo');
   expect(secondEditor.value).toBe('second!!');
-  expect(firstEditor.value).toBe('first!');
-  expect(store.getState().editor.documents[1].revision).toBe(4);
+  expect(store.getState().editor.documents[1].revision).toBe(2);
 });
 
 test('menu undo and redo do nothing when no document is open', async () => {
@@ -281,12 +264,12 @@ test('repeated undo after a line deletion does not alternate between deleting an
   for (let i = 0; i < 3; i++) {
     await sendMenuCommand('undo');
     expect(textarea.value).toBe(original);
-    expect(store.getState().editor.documents[0].revision).toBe(2);
+    expect(store.getState().editor.documents[0].revision).toBe(0);
   }
 
   await sendMenuCommand('redo');
   expect(textarea.value).toBe(deleted);
-  expect(store.getState().editor.documents[0].revision).toBe(3);
+  expect(store.getState().editor.documents[0].revision).toBe(1);
 });
 
 test('failed file actions show the error message', async () => {

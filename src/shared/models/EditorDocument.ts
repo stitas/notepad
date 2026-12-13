@@ -25,6 +25,7 @@ export class EditorDocument {
   readonly encoding: string;
   isDirty = false;
   revision = 0;
+  lastSavedRevision = 0;
   readonly errors: DiagnosticError[] = [];
   readonly tokens: Token[] = [];
   readonly textBuffer: TextBuffer;
@@ -48,7 +49,7 @@ export class EditorDocument {
 
   undo(): void {
     const text = this.undoManager.undo(this.textBuffer.getText());
-    if (text !== undefined) this.updateText(text);
+    if (text !== undefined) this.updateText(text, false);
   }
 
   redo(): void {
@@ -59,12 +60,14 @@ export class EditorDocument {
   markSaved(savedRevision: number, filePath?: string, fileName?: string): void {
     if (filePath !== undefined) this.filePath = filePath;
     if (fileName !== undefined) this.fileName = fileName;
+    this.lastSavedRevision = savedRevision;
     if (savedRevision === this.revision) this.isDirty = false;
   }
 
-  private updateText(text: string): void {
+  private updateText(text: string, incrementRevision: boolean = true): void {
     this.textBuffer.setText(text);
-    this.isDirty = true;
-    this.revision++;
+    if (incrementRevision) this.revision++;
+    else this.revision--;
+    this.isDirty = this.revision !== this.lastSavedRevision;
   }
 }
