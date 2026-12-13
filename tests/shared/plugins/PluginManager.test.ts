@@ -5,13 +5,12 @@ import { PluginManager } from '../../../src/shared/plugins/PluginManager';
 const fakePlugin = (
   pluginId: string,
   fileExtensions: string[],
-  languageIds = [pluginId],
 ): LanguagePlugin => ({
   getManifest: () => ({
     pluginId,
     name: `${pluginId} plugin`,
     version: '1.0.0',
-    languageIds,
+    languageIds: [pluginId],
     fileExtensions,
     entryPoint: 'index.js',
   }),
@@ -24,39 +23,39 @@ test('finds a registered plugin by extension', () => {
   const json = fakePlugin('json', ['.json']);
   manager.registerPlugin(json);
 
-  expect(manager.getPluginForExtension('.json')).toBe(json);
-  expect(manager.getPluginForExtension('JSON')).toBe(json);
+  expect(manager.getPluginForFile('data.json')).toBe(json);
+  expect(manager.getPluginForFile('data.JSON')).toBe(json);
   expect(manager.list()).toEqual([json]);
 });
 
-test('unknown extensions return no plugin and plaintext', () => {
+test('returns no plugin when the file has no registered extension', () => {
   const manager = new PluginManager();
   manager.registerPlugin(fakePlugin('json', ['.json']));
 
-  expect(manager.getPluginForExtension('.xyz')).toBeUndefined();
-  expect(manager.getLanguageIdForFile('notes.txt')).toBe('plaintext');
-  expect(manager.getLanguageIdForFile('Makefile')).toBe('plaintext');
-  expect(manager.getLanguageIdForFile('.gitignore')).toBe('plaintext');
+  expect(manager.getPluginForFile('notes.txt')).toBeUndefined();
+  expect(manager.getPluginForFile('Makefile')).toBeUndefined();
+  expect(manager.getPluginForFile('.json')).toBeUndefined();
 });
 
-test('gives the language id for a file name', () => {
+test('uses the final extension of a file name', () => {
   const manager = new PluginManager();
-  manager.registerPlugin(fakePlugin('js', ['.js', '.mjs'], ['javascript']));
+  const js = fakePlugin('js', ['.js', '.mjs']);
+  manager.registerPlugin(js);
 
-  expect(manager.getLanguageIdForFile('app.min.MJS')).toBe('javascript');
+  expect(manager.getPluginForFile('app.min.MJS')).toBe(js);
 });
 
 test('a disabled plugin is not used', () => {
   const manager = new PluginManager();
-  manager.registerPlugin(fakePlugin('json', ['.json']));
+  const json = fakePlugin('json', ['.json']);
+  manager.registerPlugin(json);
   manager.setEnabled('json', false);
 
   expect(manager.isEnabled('json')).toBe(false);
-  expect(manager.getPluginForExtension('.json')).toBeUndefined();
-  expect(manager.getLanguageIdForFile('data.json')).toBe('plaintext');
+  expect(manager.getPluginForFile('data.json')).toBeUndefined();
 
   manager.setEnabled('json', true);
-  expect(manager.getPluginForExtension('.json')).toBeDefined();
+  expect(manager.getPluginForFile('data.json')).toBe(json);
 });
 
 test('the plugin registered last wins an extension', () => {
@@ -65,7 +64,7 @@ test('the plugin registered last wins an extension', () => {
   const custom = fakePlugin('custom-js', ['.js']);
   manager.registerPlugin(custom);
 
-  expect(manager.getPluginForExtension('.js')).toBe(custom);
+  expect(manager.getPluginForFile('app.js')).toBe(custom);
 });
 
 test('registering the same id twice or toggling an unknown id throws', () => {
