@@ -194,6 +194,8 @@ test('middleware accepts domain classes and still flags unsupported values', () 
     store.dispatch(documentEdited({ documentId, text: 'edited' }));
     store.dispatch(documentUndo(documentId));
     store.dispatch(documentRedo(documentId));
+    store.dispatch(documentUndo(documentId));
+    store.dispatch(documentRedo(documentId));
     expect(error).not.toHaveBeenCalled();
 
     store.dispatch({ type: 'test/nonserializable', payload: new Date(0) });
@@ -276,8 +278,8 @@ test('documents keep independent undo history without mutating Redux snapshots',
   const undone = store.getState();
   expect(undone.editor.documents[0].textBuffer.getText()).toBe('first');
   expect(undone.editor.documents[0]).toMatchObject({
-    revision: 2,
-    isDirty: true,
+    revision: 0,
+    isDirty: false,
   });
   expect(undone.editor.documents[1]).toBe(edited.editor.documents[1]);
   expect(undone.editor.activeDocumentId).toBe(second.documentId);
