@@ -8,16 +8,16 @@ import {
   documentRedo,
   selectActiveDocument,
   selectDocuments,
-  MoveDirection,
   documentMoved,
   documentClosed,
-} from '../../shared/store/editorSlice';
+} from '../../shared/store/editor/editorSlice';
 import {
   openDocument,
   saveDocument,
   saveDocumentAs,
 } from '../../shared/store/fileThunks';
 import { useAppDispatch, useAppSelector, useAppStore } from './store';
+import { MoveDirection } from '../../shared/store/editor/handlers/documentMoved';
 
 // Placeholder until the app has a proper notification UI.
 const showFileError = (error: Pick<FileError, 'message'>) => {

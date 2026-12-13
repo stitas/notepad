@@ -9,7 +9,7 @@ import {
   activeDocumentChanged,
   documentEdited,
   fileOpened,
-} from '../../../src/shared/store/editorSlice';
+} from '../../../src/shared/store/editor/editorSlice';
 import { createAppStore, type AppStore } from '../../../src/shared/store/store';
 import App from '../../../src/ui/App';
 import { createFakeFileApi } from '../../helpers/fakeFileApi';
