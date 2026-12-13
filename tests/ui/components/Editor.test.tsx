@@ -9,7 +9,7 @@ import {
   activeDocumentChanged,
   documentEdited,
   fileOpened,
-} from '../../../src/shared/store/editorSlice';
+} from '../../../src/shared/store/editor/editorSlice';
 import { createAppStore, type AppStore } from '../../../src/shared/store/store';
 import App from '../../../src/ui/App';
 import { createFakeFileApi } from '../../helpers/fakeFileApi';
@@ -22,6 +22,13 @@ const menuListeners = new Set<(command: MenuCommand) => void>();
 
 beforeEach(() => {
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
+  vi.stubGlobal(
+    'ResizeObserver',
+    class {
+      observe = vi.fn();
+      disconnect = vi.fn();
+    },
+  );
   fileApi = createFakeFileApi();
   vi.stubGlobal('api', {
     ...fileApi,
@@ -80,24 +87,25 @@ function openDocuments() {
   );
 }
 
-test('switching tabs displays their own text and edits only the selected document', async () => {
+test('each pane displays its document and focusing a pane selects it for editing', async () => {
   openDocuments();
   const [first, second] = store.getState().editor.documents;
   await renderApp();
-  const textarea = container.querySelector('textarea')!;
-  const tabs = container.querySelectorAll<HTMLButtonElement>('[role="tab"]');
-  expect(textarea.value).toBe('second');
+  const [firstEditor, secondEditor] = container.querySelectorAll('textarea');
+  expect(firstEditor.value).toBe('first');
+  expect(secondEditor.value).toBe('second');
+  expect(store.getState().editor.activeDocumentId).toBe(second.documentId);
 
-  await act(() => tabs[0].click());
-  expect(textarea.value).toBe('first');
+  await act(() => firstEditor.focus());
+  expect(store.getState().editor.activeDocumentId).toBe(first.documentId);
 
   await act(() => {
     const setValue = Object.getOwnPropertyDescriptor(
       HTMLTextAreaElement.prototype,
       'value',
     )!.set!;
-    setValue.call(textarea, 'first edited');
-    textarea.dispatchEvent(new Event('input', { bubbles: true }));
+    setValue.call(firstEditor, 'first edited');
+    firstEditor.dispatchEvent(new Event('input', { bubbles: true }));
   });
   expect(store.getState().editor.documents[0]).toMatchObject({
     documentId: first.documentId,
@@ -109,13 +117,13 @@ test('switching tabs displays their own text and edits only the selected documen
   );
   expect(store.getState().editor.documents[1]).toBe(second);
 
-  await act(() => tabs[1].click());
-  expect(textarea.value).toBe('second');
-  await act(() => tabs[0].click());
-  expect(textarea.value).toBe('first edited');
+  await act(() => secondEditor.focus());
+  expect(store.getState().editor.activeDocumentId).toBe(second.documentId);
+  expect(firstEditor.value).toBe('first edited');
+  expect(secondEditor.value).toBe('second');
 });
 
-test('dispatched edits update the displayed text', async () => {
+test('dispatched edits update the corresponding pane', async () => {
   openDocuments();
   const documentId = store.getState().editor.activeDocumentId!;
   await renderApp();
@@ -124,7 +132,9 @@ test('dispatched edits update the displayed text', async () => {
     store.dispatch(documentEdited({ documentId, text: 'updated externally' })),
   );
 
-  expect(container.querySelector('textarea')!.value).toBe('updated externally');
+  const [firstEditor, secondEditor] = container.querySelectorAll('textarea');
+  expect(firstEditor.value).toBe('first');
+  expect(secondEditor.value).toBe('updated externally');
 });
 
 test('the menu open command opens a file through the file API, and subscriptions are cleaned up', async () => {
@@ -147,7 +157,7 @@ test('the menu open command opens a file through the file API, and subscriptions
   expect(fileApi.openFile).toHaveBeenCalledTimes(1);
   expect(store.getState().editor.documents).toHaveLength(1);
   expect(container.querySelector('textarea')!.value).toBe('opened via IPC');
-  expect(container.querySelector('[role="tab"]')!.textContent).toBe(
+  expect(container.querySelector('[title="/opened.txt"]')!.textContent).toBe(
     'opened.txt',
   );
 
@@ -176,6 +186,90 @@ test('menu save commands do nothing when no document is open', async () => {
 
   expect(fileApi.saveFile).not.toHaveBeenCalled();
   expect(fileApi.saveFileAs).not.toHaveBeenCalled();
+});
+
+test('menu undo and redo act once on the currently active document', async () => {
+  openDocuments();
+  const [first, second] = store.getState().editor.documents;
+  store.dispatch(
+    documentEdited({ documentId: first.documentId, text: 'first!' }),
+  );
+  store.dispatch(
+    documentEdited({ documentId: second.documentId, text: 'second!' }),
+  );
+  store.dispatch(
+    documentEdited({ documentId: second.documentId, text: 'second!!' }),
+  );
+  await renderApp();
+  const [firstEditor, secondEditor] = container.querySelectorAll('textarea');
+
+  await sendMenuCommand('undo');
+  expect(firstEditor.value).toBe('first!');
+  expect(secondEditor.value).toBe('second!');
+  expect(store.getState().editor.documents[1].revision).toBe(1);
+
+  await act(() => store.dispatch(activeDocumentChanged(first.documentId)));
+  await sendMenuCommand('undo');
+  expect(firstEditor.value).toBe('first');
+  await sendMenuCommand('redo');
+  expect(firstEditor.value).toBe('first!');
+  expect(secondEditor.value).toBe('second!');
+
+  await act(() => store.dispatch(activeDocumentChanged(second.documentId)));
+  await sendMenuCommand('redo');
+  expect(secondEditor.value).toBe('second!!');
+  expect(store.getState().editor.documents[1].revision).toBe(2);
+});
+
+test('menu undo and redo do nothing when no document is open', async () => {
+  await renderApp();
+  const snapshot = store.getState();
+
+  await sendMenuCommand('undo');
+  await sendMenuCommand('redo');
+
+  expect(store.getState()).toBe(snapshot);
+  expect(container.querySelector('textarea')).toBeNull();
+});
+
+test('repeated undo after a line deletion does not alternate between deleting and restoring it', async () => {
+  const original = 'first\nsecond\nthird';
+  const deleted = 'first\nthird';
+  store.dispatch(
+    fileOpened({
+      filePath: '/lines.txt',
+      fileName: 'lines.txt',
+      encoding: 'utf-8',
+      text: original,
+    }),
+  );
+  await renderApp();
+  const textarea = container.querySelector('textarea')!;
+
+  await act(() => {
+    const setValue = Object.getOwnPropertyDescriptor(
+      HTMLTextAreaElement.prototype,
+      'value',
+    )!.set!;
+    setValue.call(textarea, deleted);
+    textarea.dispatchEvent(
+      new InputEvent('input', {
+        bubbles: true,
+        inputType: 'deleteContentForward',
+      }),
+    );
+  });
+  expect(textarea.value).toBe(deleted);
+
+  for (let i = 0; i < 3; i++) {
+    await sendMenuCommand('undo');
+    expect(textarea.value).toBe(original);
+    expect(store.getState().editor.documents[0].revision).toBe(0);
+  }
+
+  await sendMenuCommand('redo');
+  expect(textarea.value).toBe(deleted);
+  expect(store.getState().editor.documents[0].revision).toBe(1);
 });
 
 test('failed file actions show the error message', async () => {

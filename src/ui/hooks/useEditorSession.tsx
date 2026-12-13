@@ -4,15 +4,20 @@ import type { MenuCommand } from '../../shared/ipc/menu';
 import {
   activeDocumentChanged,
   documentEdited,
+  documentUndo,
+  documentRedo,
   selectActiveDocument,
   selectDocuments,
-} from '../../shared/store/editorSlice';
+  documentMoved,
+  documentClosed,
+} from '../../shared/store/editor/editorSlice';
 import {
   openDocument,
   saveDocument,
   saveDocumentAs,
 } from '../../shared/store/fileThunks';
 import { useAppDispatch, useAppSelector, useAppStore } from './store';
+import { MoveDirection } from '../../shared/store/editor/handlers/documentMoved';
 
 // Placeholder until the app has a proper notification UI.
 const showFileError = (error: Pick<FileError, 'message'>) => {
@@ -33,11 +38,21 @@ export function useEditorSession() {
   const documents = useAppSelector(selectDocuments);
   const activeDocument = useAppSelector(selectActiveDocument);
 
+  // Files
   const open = () => runFileAction(dispatch(openDocument()));
   const save = (documentId: string) =>
     runFileAction(dispatch(saveDocument(documentId)));
   const saveAs = (documentId: string) =>
     runFileAction(dispatch(saveDocumentAs(documentId)));
+
+  // Edit
+  const undo = (documentId: string) => dispatch(documentUndo(documentId));
+  const redo = (documentId: string) => dispatch(documentRedo(documentId));
+
+  // Tabs
+  const move = (documentId: string, direction: MoveDirection) =>
+    dispatch(documentMoved({ documentId, direction }));
+  const close = (documentId: string) => dispatch(documentClosed(documentId));
 
   // Runs `action` on the document that is active now, not when the effect ran.
   const withActiveDocument = (action: (documentId: string) => unknown) => {
@@ -56,6 +71,12 @@ export function useEditorSession() {
           break;
         case 'saveAs':
           withActiveDocument(saveAs);
+          break;
+        case 'undo':
+          withActiveDocument(undo);
+          break;
+        case 'redo':
+          withActiveDocument(redo);
           break;
         default: {
           // Fails to compile when a MenuCommand has no case above.
@@ -76,5 +97,7 @@ export function useEditorSession() {
     openDocument: open,
     saveDocument: save,
     saveDocumentAs: saveAs,
+    moveDocument: move,
+    closeDocument: close,
   };
 }

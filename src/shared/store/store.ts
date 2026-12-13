@@ -1,8 +1,10 @@
 import { configureStore, isPlain } from '@reduxjs/toolkit';
 import type { FileApi } from '../ipc/files';
 import { EditorDocument } from '../models/EditorDocument';
+import { EditCommand } from '../models/EditCommand';
 import { TextBuffer } from '../models/TextBuffer';
-import editorReducer from './editorSlice';
+import { UndoManager } from '../models/UndoManager';
+import editorReducer from './editor/editorSlice';
 
 /**
  * Creates the Redux store. `fileApi` is passed to thunks as their extra
@@ -19,6 +21,8 @@ export function createAppStore(fileApi: FileApi) {
           isSerializable: (value: unknown) =>
             value instanceof EditorDocument ||
             value instanceof TextBuffer ||
+            value instanceof EditCommand ||
+            value instanceof UndoManager ||
             isPlain(value),
         },
       }),
