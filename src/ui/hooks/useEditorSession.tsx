@@ -9,9 +9,9 @@ import {
   selectActiveDocument,
   selectDocuments,
   documentMoved,
-  documentClosed,
 } from '../../shared/store/editor/editorSlice';
 import {
+  closeDocument,
   openDocument,
   saveDocument,
   saveDocumentAs,
@@ -52,7 +52,8 @@ export function useEditorSession() {
   // Tabs
   const move = (documentId: string, direction: MoveDirection) =>
     dispatch(documentMoved({ documentId, direction }));
-  const close = (documentId: string) => dispatch(documentClosed(documentId));
+  const close = (documentId: string) =>
+    runFileAction(dispatch(closeDocument(documentId)));
 
   // Runs `action` on the document that is active now, not when the effect ran.
   const withActiveDocument = (action: (documentId: string) => unknown) => {

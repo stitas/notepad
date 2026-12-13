@@ -5,6 +5,7 @@ import {
   selectActiveDocument,
 } from '../../../src/shared/store/editor/editorSlice';
 import {
+  closeDocument,
   openDocument,
   saveDocument,
   saveDocumentAs,
@@ -199,4 +200,109 @@ test('saving a document that is not open rejects', async () => {
   expect(saveDocument.rejected.match(action)).toBe(true);
   expect(action.payload).toMatchObject({ code: 'UNKNOWN' });
   expect(fileApi.saveFile).not.toHaveBeenCalled();
+});
+
+test('closing a clean document closes it without asking', async () => {
+  const { fileApi, store } = setup();
+  store.dispatch(fileOpened(openedFile));
+  const documentId = store.getState().editor.activeDocumentId!;
+
+  const result = await store.dispatch(closeDocument(documentId)).unwrap();
+
+  expect(result).toBe(true);
+  expect(fileApi.confirmUnsavedChanges).not.toHaveBeenCalled();
+  expect(store.getState().editor.documents).toHaveLength(0);
+});
+
+test('cancelling the unsaved-changes prompt keeps the document open and dirty', async () => {
+  const { fileApi, store } = setup();
+  const documentId = openEditedDocument(store);
+
+  const result = await store.dispatch(closeDocument(documentId)).unwrap();
+
+  expect(result).toBe(false);
+  expect(fileApi.confirmUnsavedChanges).toHaveBeenCalledWith('notes.txt');
+  expect(fileApi.saveFile).not.toHaveBeenCalled();
+  expect(selectActiveDocument(store.getState())?.isDirty).toBe(true);
+});
+
+test("choosing Don't save closes the document without saving", async () => {
+  const { fileApi, store } = setup();
+  const documentId = openEditedDocument(store);
+  fileApi.confirmUnsavedChanges.mockResolvedValue({
+    ok: true,
+    value: 'discard',
+  });
+
+  const result = await store.dispatch(closeDocument(documentId)).unwrap();
+
+  expect(result).toBe(true);
+  expect(fileApi.saveFile).not.toHaveBeenCalled();
+  expect(store.getState().editor.documents).toHaveLength(0);
+});
+
+test('choosing Save saves the document, then closes it', async () => {
+  const { fileApi, store } = setup();
+  const documentId = openEditedDocument(store);
+  fileApi.confirmUnsavedChanges.mockResolvedValue({ ok: true, value: 'save' });
+
+  const result = await store.dispatch(closeDocument(documentId)).unwrap();
+
+  expect(result).toBe(true);
+  expect(fileApi.saveFile).toHaveBeenCalledWith('/notes.txt', 'edited');
+  expect(store.getState().editor.documents).toHaveLength(0);
+});
+
+test('cancelling Save As after choosing Save keeps the document open', async () => {
+  const { fileApi, store } = setup();
+  const documentId = addUntitledDocument(store);
+  store.dispatch(documentEdited({ documentId, text: 'draft' }));
+  fileApi.confirmUnsavedChanges.mockResolvedValue({ ok: true, value: 'save' });
+
+  const result = await store.dispatch(closeDocument(documentId)).unwrap();
+
+  expect(result).toBe(false);
+  expect(fileApi.saveFileAs).toHaveBeenCalledTimes(1);
+  expect(selectActiveDocument(store.getState())?.isDirty).toBe(true);
+});
+
+test('a failed save after choosing Save keeps the document open and rejects', async () => {
+  const { fileApi, store } = setup();
+  const documentId = openEditedDocument(store);
+  const error = { code: 'PERMISSION', message: 'denied' } as const;
+  fileApi.confirmUnsavedChanges.mockResolvedValue({ ok: true, value: 'save' });
+  fileApi.saveFile.mockResolvedValue({ ok: false, error });
+
+  const action = await store.dispatch(closeDocument(documentId));
+
+  expect(closeDocument.rejected.match(action)).toBe(true);
+  expect(action.payload).toEqual(error);
+  expect(store.getState().editor.documents).toHaveLength(1);
+});
+
+test('edits typed while saving keep the document open', async () => {
+  const { fileApi, store } = setup();
+  const documentId = openEditedDocument(store);
+  fileApi.confirmUnsavedChanges.mockResolvedValue({ ok: true, value: 'save' });
+  fileApi.saveFile.mockImplementation(async () => {
+    store.dispatch(documentEdited({ documentId, text: 'typed during save' }));
+    return { ok: true, value: undefined };
+  });
+
+  const result = await store.dispatch(closeDocument(documentId)).unwrap();
+
+  expect(result).toBe(false);
+  expect(selectActiveDocument(store.getState())?.isDirty).toBe(true);
+});
+
+test('a failed prompt keeps the document open and rejects', async () => {
+  const { fileApi, store } = setup();
+  const documentId = openEditedDocument(store);
+  const error = { code: 'INVALID_ARGUMENT', message: 'bad' } as const;
+  fileApi.confirmUnsavedChanges.mockResolvedValue({ ok: false, error });
+
+  const action = await store.dispatch(closeDocument(documentId));
+
+  expect(action.payload).toEqual(error);
+  expect(store.getState().editor.documents).toHaveLength(1);
 });
