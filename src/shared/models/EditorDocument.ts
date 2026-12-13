@@ -66,7 +66,8 @@ export class EditorDocument {
 
   private updateText(text: string, incrementRevision: boolean = true): void {
     this.textBuffer.setText(text);
-    incrementRevision ? this.revision++ : this.revision--;
+    if (incrementRevision) this.revision++;
+    else this.revision--;
     this.isDirty = this.revision !== this.lastSavedRevision;
   }
 }
