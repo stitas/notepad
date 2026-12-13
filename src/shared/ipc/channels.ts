@@ -9,6 +9,8 @@ export const IpcChannels = {
   SaveFile: 'file:save',
   /** renderer -> main (invoke): show the save dialog and write text there. */
   SaveFileAs: 'file:save-as',
+  /** renderer -> main (invoke): read theme preferences from settings.json. */
+  ReadThemeSettings: 'settings:read-theme',
 } as const;
 
 export type IpcChannel = (typeof IpcChannels)[keyof typeof IpcChannels];

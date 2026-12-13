@@ -2,6 +2,7 @@ import { app, BrowserWindow } from 'electron';
 import path from 'node:path';
 import started from 'electron-squirrel-startup';
 import { registerFileHandlers } from './ipc/fileHandlers';
+import { registerSettingsHandlers } from './ipc/settingsHandlers';
 import { createMenu } from './menu';
 import { FileService } from './services/FileService';
 
@@ -39,6 +40,7 @@ const createWindow = () => {
 // Some APIs can only be used after this event occurs.
 app.whenReady().then(() => {
   registerFileHandlers(fileService);
+  registerSettingsHandlers();
   createWindow();
 
   // On OS X it's common to re-create a window in the app when the
