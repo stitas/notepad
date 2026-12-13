@@ -1,12 +1,16 @@
 import { app, BrowserWindow } from 'electron';
 import path from 'node:path';
 import started from 'electron-squirrel-startup';
+import { registerFileHandlers } from './ipc/fileHandlers';
 import { createMenu } from './menu';
+import { FileService } from './services/FileService';
 
 // Handle creating/removing shortcuts on Windows when installing/uninstalling.
 if (started) {
   app.quit();
 }
+
+const fileService = new FileService();
 
 const createWindow = () => {
   // Create the browser window.
@@ -34,6 +38,7 @@ const createWindow = () => {
 // initialization and is ready to create browser windows.
 // Some APIs can only be used after this event occurs.
 app.whenReady().then(() => {
+  registerFileHandlers(fileService);
   createWindow();
 
   // On OS X it's common to re-create a window in the app when the

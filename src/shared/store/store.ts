@@ -1,13 +1,20 @@
 import { configureStore, isPlain } from '@reduxjs/toolkit';
+import type { FileApi } from '../ipc/files';
 import { EditorDocument } from '../models/EditorDocument';
 import { TextBuffer } from '../models/TextBuffer';
 import editorReducer from './editorSlice';
 
-export function createAppStore() {
+/**
+ * Creates the Redux store. `fileApi` is passed to thunks as their extra
+ * argument, so the store never touches `window.api` itself: the UI passes the
+ * real API and tests pass a fake.
+ */
+export function createAppStore(fileApi: FileApi) {
   return configureStore({
     reducer: { editor: editorReducer },
     middleware: (getDefaultMiddleware) =>
       getDefaultMiddleware({
+        thunk: { extraArgument: fileApi },
         serializableCheck: {
           isSerializable: (value: unknown) =>
             value instanceof EditorDocument ||
@@ -17,8 +24,6 @@ export function createAppStore() {
       }),
   });
 }
-
-export const store = createAppStore();
 
 export type AppStore = ReturnType<typeof createAppStore>;
 export type AppState = ReturnType<AppStore['getState']>;

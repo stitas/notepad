@@ -1,14 +1,25 @@
 import { contextBridge, ipcRenderer, type IpcRendererEvent } from 'electron';
 import { IpcChannels } from '../shared/ipc/channels';
-import type { OpenedFilePayload } from '../shared/models/EditorDocument';
+import type { FileApi } from '../shared/ipc/files';
+import type { MenuCommand } from '../shared/ipc/menu';
+
+const fileApi: FileApi = {
+  openFile: () => ipcRenderer.invoke(IpcChannels.OpenFile),
+  saveFile: (filePath, text) =>
+    ipcRenderer.invoke(IpcChannels.SaveFile, filePath, text),
+  saveFileAs: (text, suggestedName) =>
+    ipcRenderer.invoke(IpcChannels.SaveFileAs, text, suggestedName),
+};
 
 const api = {
-  onFileOpened: (callback: (file: OpenedFilePayload) => void) => {
-    const listener = (_event: IpcRendererEvent, file: OpenedFilePayload) =>
-      callback(file);
-    ipcRenderer.on(IpcChannels.FileOpened, listener);
+  ...fileApi,
+  /** Calls `callback` for each menu click. Returns an unsubscribe function. */
+  onMenuCommand: (callback: (command: MenuCommand) => void) => {
+    const listener = (_event: IpcRendererEvent, command: MenuCommand) =>
+      callback(command);
+    ipcRenderer.on(IpcChannels.MenuCommand, listener);
     return () => {
-      ipcRenderer.removeListener(IpcChannels.FileOpened, listener);
+      ipcRenderer.removeListener(IpcChannels.MenuCommand, listener);
     };
   },
 };

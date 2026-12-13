@@ -4,11 +4,13 @@ import { TextBuffer } from '../../../src/shared/models/TextBuffer';
 import editorReducer, {
   activeDocumentChanged,
   documentEdited,
+  documentSaved,
   fileOpened,
   selectActiveDocument,
   selectDocuments,
 } from '../../../src/shared/store/editorSlice';
 import { createAppStore } from '../../../src/shared/store/store';
+import { createFakeFileApi } from '../../helpers/fakeFileApi';
 
 const firstFile = {
   filePath: '/first/notes.txt',
@@ -23,7 +25,7 @@ const secondFile = {
 };
 
 test('reopening a file activates its existing document without losing unsaved edits', () => {
-  const store = createAppStore();
+  const store = createAppStore(createFakeFileApi());
   store.dispatch(fileOpened(firstFile));
   const [first] = store.getState().editor.documents;
   store.dispatch(
@@ -49,7 +51,7 @@ test('reopening a file activates its existing document without losing unsaved ed
 });
 
 test('editing changes only the requested document and preserves previous snapshots', () => {
-  const store = createAppStore();
+  const store = createAppStore(createFakeFileApi());
   store.dispatch(fileOpened(firstFile));
   store.dispatch(fileOpened(secondFile));
   const snapshot = store.getState();
@@ -80,7 +82,7 @@ test('editing changes only the requested document and preserves previous snapsho
 });
 
 test('actions targeting missing documents leave state unchanged', () => {
-  const store = createAppStore();
+  const store = createAppStore(createFakeFileApi());
   store.dispatch(fileOpened(firstFile));
   const snapshot = store.getState();
 
@@ -108,7 +110,7 @@ test('plain file-open actions replay with stable identities and real class insta
 });
 
 test('selectors return the document instances stored in Redux', () => {
-  const store = createAppStore();
+  const store = createAppStore(createFakeFileApi());
   expect(selectDocuments(store.getState())).toEqual([]);
   expect(selectActiveDocument(store.getState())).toBeUndefined();
 
@@ -125,7 +127,7 @@ test('selectors return the document instances stored in Redux', () => {
 });
 
 test('unchanged documents stay stable and updated documents retain methods', () => {
-  const store = createAppStore();
+  const store = createAppStore(createFakeFileApi());
   store.dispatch(fileOpened(firstFile));
   store.dispatch(fileOpened(secondFile));
   const documents = selectDocuments(store.getState());
@@ -162,7 +164,7 @@ test('unchanged documents stay stable and updated documents retain methods', () 
 });
 
 test('stored documents and buffers reject direct mutation outside reducers', () => {
-  const store = createAppStore();
+  const store = createAppStore(createFakeFileApi());
   store.dispatch(fileOpened(firstFile));
   const document = selectActiveDocument(store.getState());
   assert(document);
@@ -178,7 +180,7 @@ test('stored documents and buffers reject direct mutation outside reducers', () 
 test('middleware accepts domain classes and still flags unsupported values', () => {
   const error = vi.spyOn(console, 'error').mockImplementation(() => {});
   try {
-    const store = createAppStore();
+    const store = createAppStore(createFakeFileApi());
     store.dispatch(fileOpened(firstFile));
     const documentId = store.getState().editor.activeDocumentId!;
     store.dispatch(documentEdited({ documentId, text: 'edited' }));
@@ -192,4 +194,56 @@ test('middleware accepts domain classes and still flags unsupported values', () 
   } finally {
     error.mockRestore();
   }
+});
+
+test('saving the latest revision clears the dirty flag', () => {
+  const store = createAppStore(createFakeFileApi());
+  store.dispatch(fileOpened(firstFile));
+  const { documentId } = store.getState().editor.documents[0];
+  store.dispatch(documentEdited({ documentId, text: 'edited' }));
+
+  store.dispatch(documentSaved({ documentId, revision: 1 }));
+
+  expect(selectActiveDocument(store.getState())).toMatchObject({
+    isDirty: false,
+    revision: 1,
+    filePath: '/first/notes.txt',
+    fileName: 'notes.txt',
+  });
+});
+
+test('saving an older revision keeps the document dirty but updates its path', () => {
+  const store = createAppStore(createFakeFileApi());
+  store.dispatch(fileOpened(firstFile));
+  const { documentId } = store.getState().editor.documents[0];
+  store.dispatch(documentEdited({ documentId, text: 'saved text' }));
+  store.dispatch(documentEdited({ documentId, text: 'typed during save' }));
+
+  store.dispatch(
+    documentSaved({
+      documentId,
+      revision: 1,
+      filePath: '/moved/renamed.txt',
+      fileName: 'renamed.txt',
+    }),
+  );
+
+  const document = selectActiveDocument(store.getState());
+  expect(document).toBeInstanceOf(EditorDocument);
+  expect(document).toMatchObject({
+    isDirty: true,
+    revision: 2,
+    filePath: '/moved/renamed.txt',
+    fileName: 'renamed.txt',
+  });
+});
+
+test('saving a missing document leaves state unchanged', () => {
+  const store = createAppStore(createFakeFileApi());
+  store.dispatch(fileOpened(firstFile));
+  const snapshot = store.getState();
+
+  store.dispatch(documentSaved({ documentId: 'missing', revision: 0 }));
+
+  expect(store.getState()).toBe(snapshot);
 });

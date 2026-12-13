@@ -26,4 +26,8 @@ export class TextBuffer {
     }
     return this.lines[n];
   }
+
+  getLineCount(): number {
+    return this.lines.length;
+  }
 }

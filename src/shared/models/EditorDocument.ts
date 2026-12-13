@@ -18,8 +18,8 @@ export class EditorDocument {
   [immerable] = true;
 
   readonly documentId: string;
-  readonly filePath: string | null;
-  readonly fileName: string;
+  filePath: string | null;
+  fileName: string;
   readonly languageId: string;
   readonly encoding: string;
   isDirty = false;
@@ -42,12 +42,10 @@ export class EditorDocument {
     this.isDirty = true;
     this.revision++;
   }
-}
 
-/** File data sent from the main process to the UI. Must be plain data. */
-export type OpenedFilePayload = {
-  filePath: string;
-  fileName: string;
-  encoding: string;
-  text: string;
-};
+  markSaved(savedRevision: number, filePath?: string, fileName?: string): void {
+    if (filePath !== undefined) this.filePath = filePath;
+    if (fileName !== undefined) this.fileName = fileName;
+    if (savedRevision === this.revision) this.isDirty = false;
+  }
+}
