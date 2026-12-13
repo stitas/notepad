@@ -12,4 +12,8 @@ export const createFakeFileApi = () => ({
     ok: true,
     value: null,
   })),
+  confirmUnsavedChanges: vi.fn<FileApi['confirmUnsavedChanges']>(async () => ({
+    ok: true,
+    value: 'cancel',
+  })),
 });

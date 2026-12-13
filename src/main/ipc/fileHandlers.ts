@@ -6,6 +6,7 @@ import type {
   OpenedFilePayload,
   SavedFile,
 } from '../../shared/ipc/files';
+import { showUnsavedChangesDialog } from '../dialogs/unsavedChangesDialog';
 import { FileService, FileServiceError } from '../services/FileService';
 
 // Paths the user picked in an open or save dialog. The UI may only save to
@@ -104,6 +105,16 @@ export const registerFileHandlers = (fileService: FileService) => {
         await fileService.write(filePath, text);
         allowPath(filePath);
         return { filePath, fileName: path.basename(filePath) };
+      }),
+  );
+
+  ipcMain.handle(
+    IpcChannels.ConfirmUnsavedChanges,
+    (event, fileName: unknown) =>
+      toResult(async () => {
+        if (typeof fileName !== 'string') throw invalidArgument('fileName');
+        const window = BrowserWindow.fromWebContents(event.sender);
+        return showUnsavedChangesDialog(window, fileName);
       }),
   );
 };

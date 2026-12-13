@@ -9,6 +9,8 @@ export const IpcChannels = {
   SaveFile: 'file:save',
   /** renderer -> main (invoke): show the save dialog and write text there. */
   SaveFileAs: 'file:save-as',
+  /** renderer -> main (invoke): ask whether to save a file before closing it. */
+  ConfirmUnsavedChanges: 'file:confirm-unsaved-changes',
 } as const;
 
 export type IpcChannel = (typeof IpcChannels)[keyof typeof IpcChannels];

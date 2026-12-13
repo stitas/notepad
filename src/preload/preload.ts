@@ -9,6 +9,8 @@ const fileApi: FileApi = {
     ipcRenderer.invoke(IpcChannels.SaveFile, filePath, text),
   saveFileAs: (text, suggestedName) =>
     ipcRenderer.invoke(IpcChannels.SaveFileAs, text, suggestedName),
+  confirmUnsavedChanges: (fileName) =>
+    ipcRenderer.invoke(IpcChannels.ConfirmUnsavedChanges, fileName),
 };
 
 const api = {

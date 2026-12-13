@@ -29,6 +29,9 @@ export type FileError = {
   message: string;
 };
 
+/** The user's answer to the unsaved-changes prompt. */
+export type UnsavedChangesChoice = 'save' | 'discard' | 'cancel';
+
 /** File operations never throw across IPC; they return a result instead. */
 export type FileResult<T> =
   | { ok: true; value: T }
@@ -46,4 +49,7 @@ export interface FileApi {
     text: string,
     suggestedName?: string,
   ): Promise<FileResult<SavedFile | null>>;
+  confirmUnsavedChanges(
+    fileName: string,
+  ): Promise<FileResult<UnsavedChangesChoice>>;
 }
