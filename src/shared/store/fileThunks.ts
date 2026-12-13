@@ -1,6 +1,7 @@
 import { createAsyncThunk } from '@reduxjs/toolkit';
 import type { FileApi, FileError } from '../ipc/files';
 import {
+  activeDocumentChanged,
   documentClosed,
   documentSaved,
   fileOpened,
@@ -125,6 +126,30 @@ export const closeDocument = createFileThunk(
     }
 
     dispatch(documentClosed(documentId));
+    return true;
+  },
+);
+
+/**
+ * Closes every tab with unsaved changes, showing each one before asking about
+ * it. Resolves to `false` as soon as one stays open. Used before the window
+ * closes; clean tabs are left alone.
+ */
+export const closeDirtyDocuments = createFileThunk(
+  'editor/closeDirtyDocuments',
+  async (_: void, { dispatch, getState, rejectWithValue }) => {
+    const dirtyIds = getState()
+      .editor.documents.filter((doc) => doc.isDirty)
+      .map((doc) => doc.documentId);
+
+    for (const documentId of dirtyIds) {
+      dispatch(activeDocumentChanged(documentId));
+      const closed = await dispatch(closeDocument(documentId));
+      if (closeDocument.rejected.match(closed)) {
+        return rejectWithValue(errorOf(closed));
+      }
+      if (!closed.payload) return false;
+    }
     return true;
   },
 );

@@ -5,6 +5,7 @@ import {
   selectActiveDocument,
 } from '../../../src/shared/store/editor/editorSlice';
 import {
+  closeDirtyDocuments,
   closeDocument,
   openDocument,
   saveDocument,
@@ -305,4 +306,74 @@ test('a failed prompt keeps the document open and rejects', async () => {
 
   expect(action.payload).toEqual(error);
   expect(store.getState().editor.documents).toHaveLength(1);
+});
+
+// Opens three files, edits the first and the last, and returns their ids.
+const openThreeWithTwoDirty = (store: ReturnType<typeof setup>['store']) => {
+  const ids = ['/a.txt', '/b.txt', '/c.txt'].map((filePath) => {
+    store.dispatch(fileOpened({ ...openedFile, filePath }));
+    return store.getState().editor.activeDocumentId!;
+  });
+  store.dispatch(documentEdited({ documentId: ids[0], text: 'a edited' }));
+  store.dispatch(documentEdited({ documentId: ids[2], text: 'c edited' }));
+  return ids;
+};
+
+const openIds = (store: ReturnType<typeof setup>['store']) =>
+  store.getState().editor.documents.map((doc) => doc.documentId);
+
+test('closing the window with no unsaved changes asks nothing', async () => {
+  const { fileApi, store } = setup();
+  store.dispatch(fileOpened(openedFile));
+
+  const result = await store.dispatch(closeDirtyDocuments()).unwrap();
+
+  expect(result).toBe(true);
+  expect(fileApi.confirmUnsavedChanges).not.toHaveBeenCalled();
+  expect(store.getState().editor.documents).toHaveLength(1);
+});
+
+test('closing the window asks about each dirty document and closes only those', async () => {
+  const { fileApi, store } = setup();
+  const [first, second, third] = openThreeWithTwoDirty(store);
+  const activeWhenAsked: (string | null)[] = [];
+  fileApi.confirmUnsavedChanges.mockImplementation(async () => {
+    activeWhenAsked.push(store.getState().editor.activeDocumentId);
+    return { ok: true, value: 'discard' };
+  });
+
+  const result = await store.dispatch(closeDirtyDocuments()).unwrap();
+
+  expect(result).toBe(true);
+  expect(activeWhenAsked).toEqual([first, third]);
+  expect(openIds(store)).toEqual([second]);
+});
+
+test('cancelling one prompt stops closing the window', async () => {
+  const { fileApi, store } = setup();
+  const [, second, third] = openThreeWithTwoDirty(store);
+  fileApi.confirmUnsavedChanges
+    .mockResolvedValueOnce({ ok: true, value: 'discard' })
+    .mockResolvedValueOnce({ ok: true, value: 'cancel' });
+
+  const result = await store.dispatch(closeDirtyDocuments()).unwrap();
+
+  expect(result).toBe(false);
+  expect(fileApi.confirmUnsavedChanges).toHaveBeenCalledTimes(2);
+  expect(openIds(store)).toEqual([second, third]);
+});
+
+test('a failed save stops closing the window and rejects', async () => {
+  const { fileApi, store } = setup();
+  openThreeWithTwoDirty(store);
+  const error = { code: 'PERMISSION', message: 'denied' } as const;
+  fileApi.confirmUnsavedChanges.mockResolvedValue({ ok: true, value: 'save' });
+  fileApi.saveFile.mockResolvedValue({ ok: false, error });
+
+  const action = await store.dispatch(closeDirtyDocuments());
+
+  expect(closeDirtyDocuments.rejected.match(action)).toBe(true);
+  expect(action.payload).toEqual(error);
+  expect(fileApi.confirmUnsavedChanges).toHaveBeenCalledTimes(1);
+  expect(store.getState().editor.documents).toHaveLength(3);
 });

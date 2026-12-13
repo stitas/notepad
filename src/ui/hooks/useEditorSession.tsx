@@ -11,6 +11,7 @@ import {
   documentMoved,
 } from '../../shared/store/editor/editorSlice';
 import {
+  closeDirtyDocuments,
   closeDocument,
   openDocument,
   saveDocument,
@@ -85,6 +86,18 @@ export function useEditorSession() {
           console.warn('Unknown menu command', unhandled);
         }
       }
+    });
+  }, []);
+
+  useEffect(() => {
+    // Ignores repeated close clicks while the prompts are still open.
+    let closing = false;
+    return window.api.onCloseRequested(async () => {
+      if (closing) return;
+      closing = true;
+      const canClose = await runFileAction(dispatch(closeDirtyDocuments()));
+      closing = false;
+      if (canClose) window.api.confirmClose();
     });
   }, []);
 

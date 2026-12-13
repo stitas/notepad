@@ -11,6 +11,10 @@ export const IpcChannels = {
   SaveFileAs: 'file:save-as',
   /** renderer -> main (invoke): ask whether to save a file before closing it. */
   ConfirmUnsavedChanges: 'file:confirm-unsaved-changes',
+  /** main -> renderer: the user tried to close the window. */
+  CloseRequested: 'window:close-requested',
+  /** renderer -> main (send): unsaved tabs are dealt with; close the window. */
+  ConfirmClose: 'window:confirm-close',
 } as const;
 
 export type IpcChannel = (typeof IpcChannels)[keyof typeof IpcChannels];

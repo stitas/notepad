@@ -36,6 +36,8 @@ beforeEach(() => {
       menuListeners.add(listener);
       return () => menuListeners.delete(listener);
     },
+    onCloseRequested: () => () => {},
+    confirmClose: vi.fn(),
   });
   container = document.createElement('div');
   document.body.append(container);
