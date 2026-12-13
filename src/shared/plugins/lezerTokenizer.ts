@@ -1,10 +1,11 @@
 import type { Parser } from '@lezer/common';
 import type { Token } from '../models/Token';
+import type { TokenType } from '../models/TokenType';
 import { indexLines, splitByLine } from './positions';
 
 // Lezer node names (as written in the language's grammar) mapped to our
 // token types, e.g. { PropertyName: 'key' }.
-export type TokenTypeMap = Record<string, string>;
+export type TokenTypeMap = Record<string, TokenType>;
 
 // Tokenizes `text` with any Lezer language parser. Each plugin passes its own
 // parser and node-name map.

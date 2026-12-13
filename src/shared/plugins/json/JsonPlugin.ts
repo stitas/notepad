@@ -2,7 +2,7 @@ import { parser } from '@lezer/json';
 import type { DiagnosticError } from '../../models/DiagnosticError';
 import type { Token } from '../../models/Token';
 import type { LanguagePlugin, PluginManifest } from '../LanguagePlugin';
-import { tokenizeWithLezer, type TokenTypeMap } from '../lezerTokenize';
+import { tokenizeWithLezer, type TokenTypeMap } from '../lezerTokenizer';
 import manifest from './manifest.json';
 
 // Node names come from @lezer/json's grammar.
