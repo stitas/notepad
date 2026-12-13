@@ -52,9 +52,11 @@
     "daisyui": "^5.8.3",
     "electron-squirrel-startup": "^1.0.1",
     "immer": "^11.2.14",
+    "lucide-react": "^1.91.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-redux": "^9.3.1",
+    "react-resizable-panels": "^4.27.2",
     "tailwindcss": "^4.3.5"
   },
   "lint-staged": {
