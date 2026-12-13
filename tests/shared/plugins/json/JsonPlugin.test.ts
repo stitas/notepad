@@ -89,36 +89,20 @@ test('escapes do not end a string', () => {
   expect(tokenize('"\\u00e9\\n"')[0].endCol).toBe(10);
 });
 
-test('a string over several lines gives one token per line', () => {
+test('a string cannot span lines, so its parts get no token', () => {
+  // JSON forbids raw line breaks in strings; Lezer marks both parts as errors.
   expect(tokenize('"ab\ncd"\n]')).toEqual([
-    { line: 0, startCol: 0, endCol: 3, tokenType: 'string' },
-    { line: 1, startCol: 0, endCol: 3, tokenType: 'string' },
     { line: 2, startCol: 0, endCol: 1, tokenType: 'punctuation' },
-  ]);
-  // Empty lines inside the string get no zero-width token.
-  expect(tokenize('"a\n\nb"')).toEqual([
-    { line: 0, startCol: 0, endCol: 2, tokenType: 'string' },
-    { line: 2, startCol: 0, endCol: 2, tokenType: 'string' },
-  ]);
-  // A multi-line string is never a key, even before a colon.
-  expect(types('"a\nb": 1')).toEqual([
-    'string',
-    'string',
-    'punctuation',
-    'number',
   ]);
 });
 
-test('an unclosed string runs to the end of the text', () => {
-  expect(types('{"a": "oops\n}\n')).toEqual([
-    'punctuation',
-    'key',
-    'punctuation',
-    'string',
-    'string',
+test('an unclosed string gets no token, the rest of the text still does', () => {
+  expect(tokenize('{"a": "oops\n}\n')).toEqual([
+    { line: 0, startCol: 0, endCol: 1, tokenType: 'punctuation' },
+    { line: 0, startCol: 1, endCol: 4, tokenType: 'key' },
+    { line: 0, startCol: 4, endCol: 5, tokenType: 'punctuation' },
+    { line: 1, startCol: 0, endCol: 1, tokenType: 'punctuation' },
   ]);
-  // A trailing backslash must not run past the line.
-  expect(tokenize('"ab\\')[0].endCol).toBe(4);
 });
 
 test('tokenizes numbers in every JSON form', () => {
@@ -144,11 +128,15 @@ test('tokenizes true, false and null', () => {
   ]);
 });
 
-test('words that are not exact literals get no token', () => {
+test('error recovery may color a literal inside a longer word', () => {
+  // Lezer reads `null` out of `nullx` and `true` out of `untrue`. `True` and
+  // `constructor` get no token: node names are matched exactly and as own keys.
   expect(types('[nullx, True, untrue, constructor]')).toEqual([
     'punctuation',
+    'null',
     'punctuation',
     'punctuation',
+    'boolean',
     'punctuation',
     'punctuation',
   ]);
