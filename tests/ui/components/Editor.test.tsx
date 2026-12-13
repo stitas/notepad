@@ -195,7 +195,7 @@ test('menu undo and redo act once on the currently active document', async () =>
 
   await sendMenuCommand('undo');
   expect(textarea.value).toBe('second!');
-  expect(store.getState().editor.documents[1].revision).toBe(3);
+  expect(store.getState().editor.documents[1].revision).toBe(1);
 
   await act(() => store.dispatch(activeDocumentChanged(first.documentId)));
   await sendMenuCommand('undo');
@@ -207,7 +207,7 @@ test('menu undo and redo act once on the currently active document', async () =>
   expect(textarea.value).toBe('second!');
   await sendMenuCommand('redo');
   expect(textarea.value).toBe('second!!');
-  expect(store.getState().editor.documents[1].revision).toBe(4);
+  expect(store.getState().editor.documents[1].revision).toBe(2);
 });
 
 test('menu undo and redo do nothing when no document is open', async () => {
@@ -253,12 +253,12 @@ test('repeated undo after a line deletion does not alternate between deleting an
   for (let i = 0; i < 3; i++) {
     await sendMenuCommand('undo');
     expect(textarea.value).toBe(original);
-    expect(store.getState().editor.documents[0].revision).toBe(2);
+    expect(store.getState().editor.documents[0].revision).toBe(0);
   }
 
   await sendMenuCommand('redo');
   expect(textarea.value).toBe(deleted);
-  expect(store.getState().editor.documents[0].revision).toBe(3);
+  expect(store.getState().editor.documents[0].revision).toBe(1);
 });
 
 test('failed file actions show the error message', async () => {

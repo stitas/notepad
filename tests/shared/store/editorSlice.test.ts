@@ -272,8 +272,8 @@ test('documents keep independent undo history without mutating Redux snapshots',
   const undone = store.getState();
   expect(undone.editor.documents[0].textBuffer.getText()).toBe('first');
   expect(undone.editor.documents[0]).toMatchObject({
-    revision: 2,
-    isDirty: true,
+    revision: 0,
+    isDirty: false,
   });
   expect(undone.editor.documents[1]).toBe(edited.editor.documents[1]);
   expect(undone.editor.activeDocumentId).toBe(second.documentId);

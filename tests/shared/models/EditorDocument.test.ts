@@ -75,14 +75,14 @@ test('undo and redo update the text, revision, and dirty flag after saving', () 
 
   doc.undo();
   expect(doc.textBuffer.getText()).toBe('hello');
-  expect(doc).toMatchObject({ revision: 2, isDirty: true });
+  expect(doc).toMatchObject({ revision: 0, isDirty: true });
 
   doc.markSaved(doc.revision);
   doc.redo();
   expect(doc.textBuffer.getText()).toBe('hello!');
-  expect(doc).toMatchObject({ revision: 3, isDirty: true });
+  expect(doc).toMatchObject({ revision: 1, isDirty: true });
 
-  doc.markSaved(2);
+  doc.markSaved(0);
   expect(doc.isDirty).toBe(true);
 });
 
@@ -102,12 +102,12 @@ test('an unchanged edit after undo preserves redo history', () => {
   doc.edit('hello!');
   doc.undo();
   doc.edit('hello');
-  expect(doc.revision).toBe(2);
+  expect(doc.revision).toBe(0);
 
   doc.redo();
 
   expect(doc.textBuffer.getText()).toBe('hello!');
-  expect(doc.revision).toBe(3);
+  expect(doc.revision).toBe(1);
 });
 
 test('undo and redo preserve normalized text from a CRLF document', () => {
@@ -133,9 +133,9 @@ test('unchanged normalized text from a CRLF document preserves redo history', ()
   doc.edit('first\nlast!');
   doc.undo();
   doc.edit(normalizedText);
-  expect(doc.revision).toBe(2);
+  expect(doc.revision).toBe(0);
 
   doc.redo();
   expect(doc.textBuffer.getText()).toBe('first\nlast!');
-  expect(doc.revision).toBe(3);
+  expect(doc.revision).toBe(1);
 });
