@@ -1,0 +1,8 @@
+{
+  "pluginId": "json",
+  "name": "JSON",
+  "version": "1.0.0",
+  "languageIds": ["json"],
+  "fileExtensions": [".json"],
+  "entryPoint": "JsonPlugin.ts"
+}
