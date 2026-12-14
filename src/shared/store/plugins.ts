@@ -1,4 +1,5 @@
 import { JsonPlugin } from '../plugins/json/JsonPlugin';
+import { MarkdownPlugin } from '../plugins/markdown/MarkdownPlugin';
 import { PluginManager } from '../plugins/PluginManager';
 import { ValidationService } from '../services/ValidationService';
 import { documentValidated, selectDocuments } from './editor/editorSlice';
@@ -12,6 +13,7 @@ export function registerPlugins(store: AppStore): void {
 function createValidationService(): ValidationService {
   const pluginManager = new PluginManager();
   pluginManager.registerPlugin(new JsonPlugin());
+  pluginManager.registerPlugin(new MarkdownPlugin());
   return new ValidationService(pluginManager);
 }
 
