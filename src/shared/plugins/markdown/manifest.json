@@ -1,0 +1,8 @@
+{
+  "pluginId": "markdown",
+  "name": "Markdown",
+  "version": "1.0.0",
+  "languageIds": ["markdown"],
+  "fileExtensions": [".md", ".markdown"],
+  "entryPoint": "MarkdownPlugin.ts"
+}
