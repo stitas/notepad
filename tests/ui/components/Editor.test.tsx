@@ -70,6 +70,17 @@ async function renderApp() {
   );
 }
 
+test('the plugin manager menu command opens the dialog with no document open', async () => {
+  await renderApp();
+  const dialog = container.querySelector('dialog')!;
+  const showModal = vi.fn();
+  dialog.showModal = showModal;
+
+  await sendMenuCommand('openPluginManager');
+
+  expect(showModal).toHaveBeenCalledOnce();
+});
+
 function openDocuments() {
   store.dispatch(
     fileOpened({

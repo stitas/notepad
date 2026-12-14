@@ -1,9 +1,11 @@
-import { Fragment } from 'react';
+import { Fragment, useRef } from 'react';
 import { Group, Panel, Separator } from 'react-resizable-panels';
 import EditorPane from './components/EditorPane';
+import PluginDialog from './components/PluginDialog';
 import { useEditorSession } from './hooks/useEditorSession';
 
 export default function App() {
+  const pluginDialog = useRef<HTMLDialogElement>(null);
   const {
     documents,
     activeDocument,
@@ -12,10 +14,11 @@ export default function App() {
     saveDocument,
     moveDocument,
     closeDocument,
-  } = useEditorSession();
+  } = useEditorSession(() => pluginDialog.current?.showModal());
 
   return (
     <main className="flex h-screen flex-col overflow-hidden bg-base-100 text-base-content">
+      <PluginDialog ref={pluginDialog} />
       {documents.length > 0 ? (
         <Group orientation="horizontal" className="min-h-0 flex-1">
           {documents.map((doc, index) => {

@@ -1,23 +1,35 @@
 import { configureStore, isPlain } from '@reduxjs/toolkit';
 import type { FileApi } from '../ipc/files';
+import type { PluginApi } from '../ipc/plugins';
 import { EditorDocument } from '../models/EditorDocument';
 import { EditCommand } from '../models/EditCommand';
 import { TextBuffer } from '../models/TextBuffer';
 import { UndoManager } from '../models/UndoManager';
+import { ValidationService } from '../services/ValidationService';
 import editorReducer from './editor/editorSlice';
-import { registerPlugins } from './plugins';
+import { registerValidationListener } from './editor/registerValidationListener';
+import { createPluginRuntime } from './pluginThunks';
+import pluginsReducer from './plugins/pluginsSlice';
+
+type AppApi = FileApi & Partial<Pick<PluginApi, 'readPlugins'>>;
+type ThunkExtra = {
+  api: AppApi;
+  plugins: ReturnType<typeof createPluginRuntime>;
+};
 
 /**
- * Creates the Redux store. `fileApi` is passed to thunks as their extra
+ * Creates the Redux store. The API is passed to thunks as their extra
  * argument, so the store never touches `window.api` itself: the UI passes the
  * real API and tests pass a fake.
  */
-export function createAppStore(fileApi: FileApi) {
+export function createAppStore(api: AppApi) {
+  const plugins = createPluginRuntime(api);
+  const extraArgument: ThunkExtra = { api, plugins };
   const store = configureStore({
-    reducer: { editor: editorReducer },
+    reducer: { editor: editorReducer, plugins: pluginsReducer },
     middleware: (getDefaultMiddleware) =>
       getDefaultMiddleware({
-        thunk: { extraArgument: fileApi },
+        thunk: { extraArgument },
         serializableCheck: {
           isSerializable: (value: unknown) =>
             value instanceof EditorDocument ||
@@ -29,7 +41,7 @@ export function createAppStore(fileApi: FileApi) {
       }),
   });
 
-  registerPlugins(store);
+  registerValidationListener(store, new ValidationService(plugins.manager));
   return store;
 }
 

@@ -17,6 +17,10 @@ export const IpcChannels = {
   ConfirmClose: 'window:confirm-close',
   /** renderer -> main (invoke): read theme preferences from settings.json. */
   ReadThemeSettings: 'settings:read-theme',
+  /** renderer -> main (invoke): discover plugin manifests and scripts. */
+  ReadPlugins: 'plugins:read',
+  /** renderer -> main (invoke): show the plugins folder in the file manager. */
+  OpenPluginFolder: 'plugins:open-folder',
 } as const;
 
 export type IpcChannel = (typeof IpcChannels)[keyof typeof IpcChannels];

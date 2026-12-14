@@ -12,7 +12,11 @@ export class ValidationService {
 
   requestValidation(
     document: EditorDocument,
-    onValidated: (tokens: Token[], errors: DiagnosticError[]) => void,
+    onValidated: (
+      tokens: Token[],
+      errors: DiagnosticError[],
+      languageId: string,
+    ) => void,
   ): void {
     const { documentId, fileName, textBuffer } = document;
     this.cancelPending(documentId);
@@ -21,7 +25,8 @@ export class ValidationService {
     if (
       !plugin &&
       document.tokens.length === 0 &&
-      document.errors.length === 0
+      document.errors.length === 0 &&
+      document.languageId === 'plaintext'
     ) {
       return;
     }
@@ -31,7 +36,11 @@ export class ValidationService {
       this.pending.delete(documentId);
       const tokens = plugin?.tokenize(text) ?? [];
       const errors = plugin?.validate(text) ?? [];
-      onValidated(tokens, errors);
+      onValidated(
+        tokens,
+        errors,
+        plugin?.getManifest().languageIds[0] ?? 'plaintext',
+      );
     }, VALIDATION_DELAY_MS);
 
     this.pending.set(documentId, timer);

@@ -50,6 +50,15 @@ export const createMenu = (window: BrowserWindow) => {
       ],
     },
     { role: 'viewMenu' },
+    {
+      label: 'Plugins',
+      submenu: [
+        {
+          label: 'Plugin Manager...',
+          click: () => send('openPluginManager'),
+        },
+      ],
+    },
   ]);
   Menu.setApplicationMenu(menu);
 };

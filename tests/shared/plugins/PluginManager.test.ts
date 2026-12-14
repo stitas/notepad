@@ -74,3 +74,19 @@ test('registering the same id twice or toggling an unknown id throws', () => {
   expect(() => manager.registerPlugin(fakePlugin('json', ['.json']))).toThrow();
   expect(() => manager.setEnabled('missing', false)).toThrow();
 });
+
+test('replacing plugins rebuilds the extension index and preserves disabled ids', () => {
+  const manager = new PluginManager();
+  manager.registerPlugin(fakePlugin('custom', ['.old']));
+  manager.setEnabled('custom', false);
+
+  const replacement = fakePlugin('custom', ['.new']);
+  manager.replaceAll([replacement]);
+  expect(manager.list()).toEqual([replacement]);
+  expect(manager.isEnabled('custom')).toBe(false);
+  expect(manager.getPluginForFile('example.new')).toBeUndefined();
+
+  manager.setEnabled('custom', true);
+  expect(manager.getPluginForFile('example.old')).toBeUndefined();
+  expect(manager.getPluginForFile('example.new')).toBe(replacement);
+});

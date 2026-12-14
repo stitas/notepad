@@ -2,6 +2,7 @@ import { EventEmitter } from 'node:events';
 import type {
   BrowserWindow,
   Input,
+  MenuItem,
   MenuItemConstructorOptions,
 } from 'electron';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
@@ -70,6 +71,19 @@ describe.each(['darwin', 'win32', 'linux'])('%s shortcuts', (platform) => {
       Undo: 'CmdOrCtrl+Z',
       Redo: isMac ? 'CmdOrCtrl+Shift+Z' : 'CmdOrCtrl+Y',
     });
+  });
+
+  test('the top-level Plugins menu opens Plugin Manager', () => {
+    const webContents = createWebContents();
+    const template = menu.buildFromTemplate.mock.calls[0][0];
+    const plugins = template.find((item) => item.label === 'Plugins');
+    const submenu = Array.isArray(plugins?.submenu) ? plugins.submenu : [];
+    const item = submenu.find((item) => item.label === 'Plugin Manager...');
+    item?.click?.(item as unknown as MenuItem, undefined, {});
+
+    expect(webContents.send.mock.calls).toEqual([
+      [IpcChannels.MenuCommand, 'openPluginManager'],
+    ]);
   });
 
   test.each([
