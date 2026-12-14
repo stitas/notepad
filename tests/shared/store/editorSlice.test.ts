@@ -417,18 +417,11 @@ test('closing the last document clears the active document', () => {
   expect(selectActiveDocument(store.getState())).toBeUndefined();
 });
 
-test('dirty documents cannot be closed until their latest revision is saved', () => {
+test('dirty documents close too; asking first is up to closeDocument', () => {
   const store = openFourDocuments();
   const { documentId } = store.getState().editor.documents[1];
-  store.dispatch(activeDocumentChanged(documentId));
   store.dispatch(documentEdited({ documentId, text: 'unsaved' }));
-  const snapshot = store.getState();
 
-  store.dispatch(documentClosed(documentId));
-
-  expect(store.getState()).toBe(snapshot);
-
-  store.dispatch(documentSaved({ documentId, revision: 1 }));
   store.dispatch(documentClosed(documentId));
 
   expect(

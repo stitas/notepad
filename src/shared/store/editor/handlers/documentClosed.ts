@@ -12,13 +12,6 @@ export function handleDocumentClose(
     return;
   }
 
-  const doc = state.documents[index];
-
-  if (doc.isDirty) {
-    // TODO implement dialog in issue #12
-    return;
-  }
-
   state.documents.splice(index, 1);
 
   if (state.activeDocumentId === payload) {

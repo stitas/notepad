@@ -10,6 +10,8 @@ const fileApi: FileApi = {
     ipcRenderer.invoke(IpcChannels.SaveFile, filePath, text),
   saveFileAs: (text, suggestedName) =>
     ipcRenderer.invoke(IpcChannels.SaveFileAs, text, suggestedName),
+  confirmUnsavedChanges: (fileName) =>
+    ipcRenderer.invoke(IpcChannels.ConfirmUnsavedChanges, fileName),
 };
 
 const settingsApi: SettingsApi = {
@@ -28,6 +30,16 @@ const api = {
       ipcRenderer.removeListener(IpcChannels.MenuCommand, listener);
     };
   },
+  /** Calls `callback` when the user tries to close the window. */
+  onCloseRequested: (callback: () => void) => {
+    const listener = () => callback();
+    ipcRenderer.on(IpcChannels.CloseRequested, listener);
+    return () => {
+      ipcRenderer.removeListener(IpcChannels.CloseRequested, listener);
+    };
+  },
+  /** Lets the window close; call it once unsaved tabs are dealt with. */
+  confirmClose: () => ipcRenderer.send(IpcChannels.ConfirmClose),
 };
 
 contextBridge.exposeInMainWorld('api', api);

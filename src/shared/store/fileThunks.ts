@@ -1,6 +1,11 @@
 import { createAsyncThunk } from '@reduxjs/toolkit';
 import type { FileApi, FileError } from '../ipc/files';
-import { documentSaved, fileOpened } from './editor/editorSlice';
+import {
+  activeDocumentChanged,
+  documentClosed,
+  documentSaved,
+  fileOpened,
+} from './editor/editorSlice';
 import type { AppDispatch, AppState } from './store';
 
 // File actions that talk to the main process. Each one resolves to `true` when
@@ -20,6 +25,13 @@ const missingDocument = (documentId: string): FileError => ({
   code: 'UNKNOWN',
   message: `Document ${documentId} is not open`,
 });
+
+// The FileError of a rejected file thunk, or an UNKNOWN one if it threw.
+const errorOf = (action: {
+  payload?: FileError;
+  error: { message?: string };
+}): FileError =>
+  action.payload ?? { code: 'UNKNOWN', message: String(action.error.message) };
 
 /** Shows the open dialog and adds the chosen file as a tab. */
 export const openDocument = createFileThunk(
@@ -70,12 +82,7 @@ export const saveDocument = createFileThunk(
     if (filePath === null) {
       const saved = await dispatch(saveDocumentAs(documentId));
       if (saveDocumentAs.fulfilled.match(saved)) return saved.payload;
-      return rejectWithValue(
-        saved.payload ?? {
-          code: 'UNKNOWN',
-          message: String(saved.error.message),
-        },
-      );
+      return rejectWithValue(errorOf(saved));
     }
 
     const result = await fileApi.saveFile(
@@ -85,6 +92,64 @@ export const saveDocument = createFileThunk(
     if (!result.ok) return rejectWithValue(result.error);
 
     dispatch(documentSaved({ documentId, revision }));
+    return true;
+  },
+);
+
+/**
+ * Closes the tab. If it has unsaved changes, asks first whether to save them
+ * (spec 3.2.1). Resolves to `false` when the tab stays open.
+ */
+export const closeDocument = createFileThunk(
+  'editor/closeDocument',
+  async (
+    documentId: string,
+    { dispatch, getState, extra: fileApi, rejectWithValue },
+  ) => {
+    const document = findDocument(getState(), documentId);
+    if (!document) return rejectWithValue(missingDocument(documentId));
+
+    if (document.isDirty) {
+      const choice = await fileApi.confirmUnsavedChanges(document.fileName);
+      if (!choice.ok) return rejectWithValue(choice.error);
+      if (choice.value === 'cancel') return false;
+
+      if (choice.value === 'save') {
+        const saved = await dispatch(saveDocument(documentId));
+        if (saveDocument.rejected.match(saved)) {
+          return rejectWithValue(errorOf(saved));
+        }
+        if (!saved.payload) return false;
+        // Edits typed while the file was being written are still unsaved.
+        if (findDocument(getState(), documentId)?.isDirty) return false;
+      }
+    }
+
+    dispatch(documentClosed(documentId));
+    return true;
+  },
+);
+
+/**
+ * Closes every tab with unsaved changes, showing each one before asking about
+ * it. Resolves to `false` as soon as one stays open. Used before the window
+ * closes; clean tabs are left alone.
+ */
+export const closeDirtyDocuments = createFileThunk(
+  'editor/closeDirtyDocuments',
+  async (_: void, { dispatch, getState, rejectWithValue }) => {
+    const dirtyIds = getState()
+      .editor.documents.filter((doc) => doc.isDirty)
+      .map((doc) => doc.documentId);
+
+    for (const documentId of dirtyIds) {
+      dispatch(activeDocumentChanged(documentId));
+      const closed = await dispatch(closeDocument(documentId));
+      if (closeDocument.rejected.match(closed)) {
+        return rejectWithValue(errorOf(closed));
+      }
+      if (!closed.payload) return false;
+    }
     return true;
   },
 );
