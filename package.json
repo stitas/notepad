@@ -48,6 +48,7 @@
   },
   "dependencies": {
     "@lezer/common": "^1.5.7",
+    "@lezer/javascript": "^1.5.8",
     "@lezer/json": "^1.0.3",
     "@reduxjs/toolkit": "^2.16.0",
     "@tailwindcss/vite": "^4.3.5",
