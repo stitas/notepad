@@ -11,16 +11,7 @@ test('registers for .json files', () => {
   expect(json.getManifest().languageIds).toEqual(['json']);
 });
 
-// Strips colorCode so tests compare only what the tokenizer decides.
-const tokenize = (text: string) =>
-  new JsonPlugin()
-    .tokenize(text)
-    .map(({ line, startCol, endCol, tokenType }) => ({
-      line,
-      startCol,
-      endCol,
-      tokenType,
-    }));
+const tokenize = (text: string) => new JsonPlugin().tokenize(text);
 
 test('tokenizes punctuation and skips whitespace', () => {
   expect(tokenize(' { [ ] : , } ')).toEqual([

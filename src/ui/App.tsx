@@ -15,7 +15,7 @@ export default function App() {
   } = useEditorSession();
 
   return (
-    <main className="flex h-screen flex-col overflow-hidden">
+    <main className="flex h-screen flex-col overflow-hidden bg-base-100 text-base-content">
       {documents.length > 0 ? (
         <Group orientation="horizontal" className="min-h-0 flex-1">
           {documents.map((doc, index) => {

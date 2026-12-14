@@ -20,6 +20,17 @@ npm run lint
 npm run lint:fix
 ```
 
+## Theme settings
+
+Create `settings.json` in Electron's per-user configuration directory and
+restart the app after editing it. [Electron app paths](https://www.electronjs.org/docs/latest/api/app#appgetpathname)
+
+| OS      | Path                                                                                         |
+| ------- | -------------------------------------------------------------------------------------------- |
+| Linux   | `$XDG_CONFIG_HOME/notepad/settings.json` if set, otherwise `~/.config/notepad/settings.json` |
+| macOS   | `~/Library/Application Support/notepad/settings.json`                                        |
+| Windows | `%APPDATA%\notepad\settings.json`                                                            |
+
 ## Architecture
 
 The app is an Electron app with three parts that run in separate processes. The

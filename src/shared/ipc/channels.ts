@@ -15,6 +15,8 @@ export const IpcChannels = {
   CloseRequested: 'window:close-requested',
   /** renderer -> main (send): unsaved tabs are dealt with; close the window. */
   ConfirmClose: 'window:confirm-close',
+  /** renderer -> main (invoke): read theme preferences from settings.json. */
+  ReadThemeSettings: 'settings:read-theme',
 } as const;
 
 export type IpcChannel = (typeof IpcChannels)[keyof typeof IpcChannels];

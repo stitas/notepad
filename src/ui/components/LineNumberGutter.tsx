@@ -11,7 +11,7 @@ export default function LineNumberGutter({ lineCount }: LineNumberGutterProps) {
   );
 
   return (
-    <div className="sticky left-0 mr-0.5 shrink-0 border-r border-base-300 bg-base-100 select-none">
+    <div className="sticky left-0 z-10 mr-0.5 shrink-0 border-r border-base-300 bg-base-100 select-none">
       <ol className="m-0 px-2 font-inherit-mono text-right">
         {lineNumbers.map((num) => (
           <li key={num}>{num}</li>

@@ -1,5 +1,5 @@
 import { immerable } from 'immer';
-import { EditCommand } from './EditCommand';
+import { EditCommand, findEditRange, type EditRange } from './EditCommand';
 
 /** Each stack entry replaces one continuous range from an editor change. */
 export class UndoManager {
@@ -8,24 +8,11 @@ export class UndoManager {
   private undoStack: EditCommand[] = [];
   private redoStack: EditCommand[] = [];
 
-  record(oldText: string, newText: string): void {
-    let start = 0;
-    const sharedLength = Math.min(oldText.length, newText.length);
-    while (start < sharedLength && oldText[start] === newText[start]) {
-      start++;
-    }
-
-    let oldEnd = oldText.length;
-    let newEnd = newText.length;
-    while (
-      oldEnd > start &&
-      newEnd > start &&
-      oldText[oldEnd - 1] === newText[newEnd - 1]
-    ) {
-      oldEnd--;
-      newEnd--;
-    }
-
+  record(
+    oldText: string,
+    newText: string,
+    { start, oldEnd, newEnd }: EditRange = findEditRange(oldText, newText),
+  ): void {
     this.undoStack.push(
       new EditCommand(
         start,
