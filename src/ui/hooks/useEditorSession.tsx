@@ -9,9 +9,10 @@ import {
   selectActiveDocument,
   selectDocuments,
   documentMoved,
-  documentClosed,
 } from '../../shared/store/editor/editorSlice';
 import {
+  closeDirtyDocuments,
+  closeDocument,
   openDocument,
   saveDocument,
   saveDocumentAs,
@@ -52,7 +53,8 @@ export function useEditorSession() {
   // Tabs
   const move = (documentId: string, direction: MoveDirection) =>
     dispatch(documentMoved({ documentId, direction }));
-  const close = (documentId: string) => dispatch(documentClosed(documentId));
+  const close = (documentId: string) =>
+    runFileAction(dispatch(closeDocument(documentId)));
 
   // Runs `action` on the document that is active now, not when the effect ran.
   const withActiveDocument = (action: (documentId: string) => unknown) => {
@@ -84,6 +86,18 @@ export function useEditorSession() {
           console.warn('Unknown menu command', unhandled);
         }
       }
+    });
+  }, []);
+
+  useEffect(() => {
+    // Ignores repeated close clicks while the prompts are still open.
+    let closing = false;
+    return window.api.onCloseRequested(async () => {
+      if (closing) return;
+      closing = true;
+      const canClose = await runFileAction(dispatch(closeDirtyDocuments()));
+      closing = false;
+      if (canClose) window.api.confirmClose();
     });
   }, []);
 
