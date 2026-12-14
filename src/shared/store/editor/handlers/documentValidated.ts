@@ -6,6 +6,7 @@ import type { EditorSessionState } from '../types';
 
 type DocumentValidatedPayload = {
   documentId: string;
+  revision: number;
   tokens: Token[];
   errors: DiagnosticError[];
   languageId: string;
@@ -15,9 +16,9 @@ export function handleDocumentValidated(
   state: Draft<EditorSessionState>,
   { payload }: PayloadAction<DocumentValidatedPayload>,
 ) {
-  const { documentId, tokens, errors, languageId } = payload;
+  const { documentId, revision, tokens, errors, languageId } = payload;
   const document = state.documents.find((doc) => doc.documentId === documentId);
-  if (!document) return;
+  if (document?.revision !== revision) return;
 
   document.tokens = tokens;
   document.errors = errors;

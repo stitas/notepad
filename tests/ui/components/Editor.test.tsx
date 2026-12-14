@@ -10,6 +10,7 @@ import {
   documentEdited,
   fileOpened,
 } from '../../../src/shared/store/editor/editorSlice';
+import { reloadPlugins } from '../../../src/shared/store/pluginThunks';
 import { createAppStore, type AppStore } from '../../../src/shared/store/store';
 import App from '../../../src/ui/App';
 import { createFakeFileApi } from '../../helpers/fakeFileApi';
@@ -79,6 +80,54 @@ test('the plugin manager menu command opens the dialog with no document open', a
   await sendMenuCommand('openPluginManager');
 
   expect(showModal).toHaveBeenCalledOnce();
+});
+
+test('a plugin failure shows a dismissible notification in the editor', async () => {
+  store = createAppStore({
+    ...fileApi,
+    readPlugins: async () => [
+      {
+        manifest: {
+          pluginId: 'example',
+          name: 'Example',
+          version: '1.0.0',
+          languageIds: ['example'],
+          fileExtensions: ['.example'],
+          entryPoint: 'plugin.js',
+        },
+        source: `
+          export function tokenize() { return []; }
+          export function validate() { throw new Error('Invalid plugin result'); }
+        `,
+      },
+    ],
+  });
+  await store.dispatch(reloadPlugins()).unwrap();
+  await renderApp();
+
+  vi.useFakeTimers();
+  try {
+    await act(() => {
+      store.dispatch(
+        fileOpened({
+          filePath: '/test.example',
+          fileName: 'test.example',
+          encoding: 'utf-8',
+          text: 'sample',
+        }),
+      );
+      vi.advanceTimersByTime(300);
+    });
+
+    const notification = container.querySelector('.alert');
+    expect(notification?.textContent).toContain(
+      'Validation failed for "test.example". Invalid plugin result',
+    );
+    await act(() => notification!.querySelector('button')!.click());
+    expect(container.querySelector('.alert')).toBeNull();
+  } finally {
+    vi.useRealTimers();
+  }
 });
 
 function openDocuments() {

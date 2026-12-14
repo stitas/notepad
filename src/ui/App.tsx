@@ -1,11 +1,18 @@
 import { Fragment, useRef } from 'react';
 import { Group, Panel, Separator } from 'react-resizable-panels';
+import {
+  selectValidationNotification,
+  validationNotificationDismissed,
+} from '../shared/store/editor/editorSlice';
 import EditorPane from './components/EditorPane';
 import PluginDialog from './components/PluginDialog';
+import { useAppDispatch, useAppSelector } from './hooks/store';
 import { useEditorSession } from './hooks/useEditorSession';
 
 export default function App() {
   const pluginDialog = useRef<HTMLDialogElement>(null);
+  const dispatch = useAppDispatch();
+  const validationNotification = useAppSelector(selectValidationNotification);
   const {
     documents,
     activeDocument,
@@ -19,6 +26,18 @@ export default function App() {
   return (
     <main className="flex h-screen flex-col overflow-hidden bg-base-100 text-base-content">
       <PluginDialog ref={pluginDialog} />
+      {validationNotification && (
+        <div className="alert alert-warning shrink-0">
+          <p className="min-w-0 wrap-anywhere">{validationNotification}</p>
+          <button
+            type="button"
+            className="btn btn-sm"
+            onClick={() => dispatch(validationNotificationDismissed())}
+          >
+            Dismiss
+          </button>
+        </div>
+      )}
       {documents.length > 0 ? (
         <Group orientation="horizontal" className="min-h-0 flex-1">
           {documents.map((doc, index) => {

@@ -1,21 +1,29 @@
-import type { EditorDocument } from '../../models/EditorDocument';
-import type { ValidationService } from '../../services/ValidationService';
+import type {
+  ValidationListener,
+  ValidationService,
+} from '../../services/ValidationService';
 import { selectPlugins } from '../plugins/pluginsSlice';
 import type { AppStore } from '../store';
-import { documentValidated, selectDocuments } from './editorSlice';
+import {
+  documentValidated,
+  documentValidationFailed,
+  selectDocuments,
+} from './editorSlice';
 
 export function registerValidationListener(
   store: AppStore,
   validationService: ValidationService,
 ) {
-  function validate(doc: EditorDocument) {
-    const { documentId } = doc;
-    validationService.requestValidation(doc, (tokens, errors, languageId) => {
+  const listener: ValidationListener = {
+    onValidated(documentId, revision, errors, tokens, languageId) {
       store.dispatch(
-        documentValidated({ documentId, tokens, errors, languageId }),
+        documentValidated({ documentId, revision, errors, tokens, languageId }),
       );
-    });
-  }
+    },
+    onValidationFailed(documentId, reason) {
+      store.dispatch(documentValidationFailed({ documentId, reason }));
+    },
+  };
 
   let previousDocuments = selectDocuments(store.getState());
   let previousPlugins = selectPlugins(store.getState());
@@ -42,7 +50,7 @@ export function registerValidationListener(
         continue;
       }
 
-      validate(doc);
+      validationService.requestValidation(doc, listener);
     }
 
     // Cancel validation for closed documents.
