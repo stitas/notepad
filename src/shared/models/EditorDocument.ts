@@ -26,8 +26,8 @@ export class EditorDocument {
   isDirty = false;
   revision = 0;
   lastSavedRevision = 0;
-  readonly errors: DiagnosticError[] = [];
-  readonly tokens: Token[] = [];
+  errors: DiagnosticError[] = [];
+  tokens: Token[] = [];
   readonly textBuffer: TextBuffer;
   readonly undoManager = new UndoManager();
 

@@ -7,6 +7,7 @@ import { handleDocumentRedo } from './handlers/documentRedo';
 import { handleDocumentSaved } from './handlers/documentSaved';
 import { handleDocumentMove } from './handlers/documentMoved';
 import { handleDocumentClose } from './handlers/documentClosed';
+import { handleDocumentValidated } from './handlers/documentValidated';
 import { EditorSessionState } from './types';
 
 const initialState: EditorSessionState = {
@@ -29,6 +30,7 @@ const editorSlice = createSlice({
     documentSaved: handleDocumentSaved,
     documentMoved: handleDocumentMove,
     documentClosed: handleDocumentClose,
+    documentValidated: handleDocumentValidated,
   },
   selectors: {
     selectDocuments: (state) => state.documents,
@@ -46,6 +48,7 @@ export const {
   documentSaved,
   documentMoved,
   documentClosed,
+  documentValidated,
 } = editorSlice.actions;
 export const { selectDocuments, selectActiveDocument } = editorSlice.selectors;
 export default editorSlice.reducer;

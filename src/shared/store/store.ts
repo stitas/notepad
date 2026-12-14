@@ -5,6 +5,7 @@ import { EditCommand } from '../models/EditCommand';
 import { TextBuffer } from '../models/TextBuffer';
 import { UndoManager } from '../models/UndoManager';
 import editorReducer from './editor/editorSlice';
+import { registerPlugins } from './plugins';
 
 /**
  * Creates the Redux store. `fileApi` is passed to thunks as their extra
@@ -12,7 +13,7 @@ import editorReducer from './editor/editorSlice';
  * real API and tests pass a fake.
  */
 export function createAppStore(fileApi: FileApi) {
-  return configureStore({
+  const store = configureStore({
     reducer: { editor: editorReducer },
     middleware: (getDefaultMiddleware) =>
       getDefaultMiddleware({
@@ -27,6 +28,9 @@ export function createAppStore(fileApi: FileApi) {
         },
       }),
   });
+
+  registerPlugins(store);
+  return store;
 }
 
 export type AppStore = ReturnType<typeof createAppStore>;
