@@ -1,42 +1,34 @@
-import { app, ipcMain } from 'electron';
-import { readFile } from 'node:fs/promises';
-import path from 'node:path';
+import { ipcMain } from 'electron';
 import { IpcChannels } from '../../shared/ipc/channels';
-import type { ThemeSettings, TokenColors } from '../../shared/ipc/settings';
-import { TOKEN_TYPES } from '../../shared/models/TokenType';
+import type { SettingsResult, ThemeSettings } from '../../shared/ipc/settings';
+import { isSettingKey } from '../../shared/models/Settings';
+import type { SettingsManager } from '../services/SettingsManager';
 
-const HEX_COLOR = /^#(?:[0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})$/i;
-
-function readCustomColors(value: unknown): TokenColors | undefined {
-  if (!value || typeof value !== 'object' || Array.isArray(value)) return;
-
-  const entries = value as Record<string, unknown>;
-  const colors: TokenColors = {};
-  for (const type of TOKEN_TYPES) {
-    const color = entries[type];
-    if (typeof color === 'string' && HEX_COLOR.test(color))
-      colors[type] = color;
-  }
-  return colors;
-}
-
-async function readThemeSettings(): Promise<ThemeSettings> {
-  try {
-    const file = path.join(app.getPath('userData'), 'settings.json');
-    const settings: unknown = JSON.parse(await readFile(file, 'utf8'));
-    if (!settings || typeof settings !== 'object' || Array.isArray(settings))
-      return {};
-
-    const { theme, customColors } = settings as Record<string, unknown>;
+export function registerSettingsHandlers(settings: SettingsManager): void {
+  ipcMain.handle(IpcChannels.ReadThemeSettings, (): ThemeSettings => {
+    const { theme, customColors } = settings.get();
     return {
-      theme: theme === 'light' || theme === 'dark' ? theme : undefined,
-      customColors: readCustomColors(customColors),
+      // 'system' means: let the UI follow the OS setting.
+      theme: theme === 'system' ? undefined : theme,
+      customColors,
     };
-  } catch {
-    return {};
-  }
-}
+  });
 
-export function registerSettingsHandlers(): void {
-  ipcMain.handle(IpcChannels.ReadThemeSettings, readThemeSettings);
+  ipcMain.handle(IpcChannels.GetSettings, () => settings.get());
+
+  // Arguments from the renderer are untrusted, so check them here.
+  ipcMain.handle(
+    IpcChannels.UpdateSetting,
+    async (_event, key: unknown, value: unknown): Promise<SettingsResult> => {
+      if (!isSettingKey(key)) {
+        return { ok: false, message: `Unknown setting "${String(key)}"` };
+      }
+      try {
+        return { ok: true, settings: await settings.update(key, value) };
+      } catch (error) {
+        const message = error instanceof Error ? error.message : String(error);
+        return { ok: false, message };
+      }
+    },
+  );
 }

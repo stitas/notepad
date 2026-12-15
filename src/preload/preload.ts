@@ -17,6 +17,9 @@ const fileApi: FileApi = {
 
 const settingsApi: SettingsApi = {
   readThemeSettings: () => ipcRenderer.invoke(IpcChannels.ReadThemeSettings),
+  getSettings: () => ipcRenderer.invoke(IpcChannels.GetSettings),
+  updateSetting: (key, value) =>
+    ipcRenderer.invoke(IpcChannels.UpdateSetting, key, value),
 };
 
 const pluginApi: PluginApi = {

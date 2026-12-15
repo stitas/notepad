@@ -8,6 +8,7 @@ import type {
 } from '../../shared/ipc/files';
 import { showUnsavedChangesDialog } from '../dialogs/unsavedChangesDialog';
 import { FileService, FileServiceError } from '../services/FileService';
+import type { SettingsManager } from '../services/SettingsManager';
 
 // Paths the user picked in an open or save dialog. The UI may only save to
 // these, so a compromised renderer cannot write anywhere else on disk.
@@ -54,17 +55,30 @@ const toResult = async <T>(run: () => Promise<T>): Promise<FileResult<T>> => {
   }
 };
 
-export const registerFileHandlers = (fileService: FileService) => {
+export const registerFileHandlers = (
+  fileService: FileService,
+  settings?: SettingsManager,
+) => {
   ipcMain.handle(IpcChannels.OpenFile, (event) =>
     toResult(async () => {
       const window = BrowserWindow.fromWebContents(event.sender);
-      const options: Electron.OpenDialogOptions = { properties: ['openFile'] };
+      const options: Electron.OpenDialogOptions = {
+        properties: ['openFile'],
+        // Start in the folder of the last opened file, if we know it.
+        defaultPath: settings?.get().lastOpenDir || undefined,
+      };
       const result = window
         ? await dialog.showOpenDialog(window, options)
         : await dialog.showOpenDialog(options);
       if (result.canceled || result.filePaths.length === 0) return null;
 
-      return readOpenedFile(fileService, result.filePaths[0]);
+      const filePath = result.filePaths[0];
+      const opened = await readOpenedFile(fileService, filePath);
+      // Saving the folder is a bonus: if it fails, still open the file.
+      await settings
+        ?.update('lastOpenDir', path.dirname(filePath))
+        .catch(() => {});
+      return opened;
     }),
   );
 

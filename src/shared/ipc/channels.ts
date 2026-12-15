@@ -17,6 +17,10 @@ export const IpcChannels = {
   ConfirmClose: 'window:confirm-close',
   /** renderer -> main (invoke): read theme preferences from settings.json. */
   ReadThemeSettings: 'settings:read-theme',
+  /** renderer -> main (invoke): read all settings. */
+  GetSettings: 'settings:get',
+  /** renderer -> main (invoke): change one setting and save settings.json. */
+  UpdateSetting: 'settings:update',
   /** renderer -> main (invoke): discover plugin manifests and scripts. */
   ReadPlugins: 'plugins:read',
   /** renderer -> main (invoke): show the plugins folder in the file manager. */
