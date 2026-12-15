@@ -3,7 +3,11 @@ import path from 'node:path';
 import started from 'electron-squirrel-startup';
 import { registerFileHandlers } from './ipc/fileHandlers';
 import { registerSettingsHandlers } from './ipc/settingsHandlers';
-import { guardWindowClose, registerWindowHandlers } from './ipc/windowHandlers';
+import {
+  guardNavigation,
+  guardWindowClose,
+  registerWindowHandlers,
+} from './ipc/windowHandlers';
 import { createMenu } from './menu';
 import { FileService } from './services/FileService';
 
@@ -35,6 +39,7 @@ const createWindow = () => {
 
   createMenu(mainWindow);
   guardWindowClose(mainWindow);
+  guardNavigation(mainWindow);
 };
 
 // This method will be called when Electron has finished
