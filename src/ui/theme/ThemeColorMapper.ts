@@ -1,4 +1,4 @@
-import type { Theme, TokenColors } from '../../shared/ipc/settings';
+import type { Theme, TokenColors } from '../../shared/models/Settings';
 import { TOKEN_TYPES, type TokenType } from '../../shared/models/TokenType';
 
 const TOKEN_COLORS: Record<Theme, Record<TokenType, string>> = {

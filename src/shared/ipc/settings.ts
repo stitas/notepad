@@ -1,13 +1,21 @@
-import type { TokenType } from '../models/TokenType';
-
-export type Theme = 'light' | 'dark';
-export type TokenColors = Partial<Record<TokenType, string>>;
+import type {
+  SettingKey,
+  Settings,
+  Theme,
+  TokenColors,
+} from '../models/Settings';
 
 export type ThemeSettings = {
   theme?: Theme;
   customColors?: TokenColors;
 };
 
+export type SettingsResult =
+  | { ok: true; settings: Settings }
+  | { ok: false; message: string };
+
 export interface SettingsApi {
   readThemeSettings(): Promise<ThemeSettings>;
+  getSettings(): Promise<Settings>;
+  updateSetting(key: SettingKey, value: unknown): Promise<SettingsResult>;
 }
