@@ -50,6 +50,10 @@ export const createMenu = (window: BrowserWindow) => {
       ],
     },
     { role: 'viewMenu' },
+    {
+      label: 'Settings',
+      click: () => send('settings'),
+    },
   ]);
   Menu.setApplicationMenu(menu);
 };

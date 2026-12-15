@@ -15,6 +15,7 @@ const shortcuts: Record<MenuCommand, Shortcut> = {
   saveAs: { key: 'S', modifier: 'CmdOrCtrl', shift: true },
   undo: { key: 'Z', modifier: 'CmdOrCtrl', shift: false },
   redo: { key: isMac ? 'Z' : 'Y', modifier: 'CmdOrCtrl', shift: isMac },
+  settings: { key: ',', modifier: 'CmdOrCtrl', shift: false },
 };
 
 export const getAccelerator = (command: MenuCommand): string => {

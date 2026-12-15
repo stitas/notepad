@@ -1,6 +1,7 @@
 import { useMemo, useRef, type ReactNode } from 'react';
 import type { EditorDocument } from '../../shared/models/EditorDocument';
 import type { Token } from '../../shared/models/Token';
+import { useSettings } from '../settings/SettingsContext';
 import LineNumberGutter from './LineNumberGutter';
 
 type EditorProps = {
@@ -36,7 +37,7 @@ function highlightText(text: string, tokens: Token[]): ReactNode[] {
 
 export default function Editor({ doc, isActive, onChange }: EditorProps) {
   const textareaRef = useRef<HTMLTextAreaElement>(null);
-  const tabSize = 4; // TODO later export to settings
+  const { tabSize } = useSettings().settings;
   const text = doc.textBuffer.getText();
   const highlightedText = useMemo(
     () => (doc.tokens.length ? highlightText(text, doc.tokens) : null),
@@ -76,6 +77,7 @@ export default function Editor({ doc, isActive, onChange }: EditorProps) {
         {highlightedText && (
           <pre
             aria-hidden="true"
+            style={{ tabSize }}
             className="pointer-events-none absolute inset-0 col-start-2 col-end-3 row-start-1 row-end-2 overflow-hidden font-inherit-mono whitespace-pre forced-colors:hidden"
           >
             {highlightedText}
@@ -83,6 +85,7 @@ export default function Editor({ doc, isActive, onChange }: EditorProps) {
         )}
         <textarea
           ref={textareaRef}
+          style={{ tabSize }}
           className={`relative col-start-2 row-start-1 field-sizing-content min-w-0 resize-none overflow-hidden bg-transparent font-inherit-mono p-0 whitespace-pre caret-base-content selection:bg-primary/35 focus:outline-none ${
             highlightedText
               ? 'text-transparent selection:text-transparent forced-colors:text-base-content forced-colors:selection:text-base-content'

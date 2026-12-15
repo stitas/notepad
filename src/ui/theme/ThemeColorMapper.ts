@@ -56,7 +56,7 @@ export class ThemeColorMapper {
     }
   }
 
-  private colorFor(tokenType: TokenType): string {
+  colorFor(tokenType: TokenType): string {
     return this.customColors[tokenType] ?? TOKEN_COLORS[this.theme][tokenType];
   }
 }

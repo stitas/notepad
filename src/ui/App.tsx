@@ -1,6 +1,7 @@
-import { Fragment } from 'react';
+import { Fragment, useEffect, useState } from 'react';
 import { Group, Panel, Separator } from 'react-resizable-panels';
 import EditorPane from './components/EditorPane';
+import SettingsDialog from './components/SettingsDialog';
 import { useEditorSession } from './hooks/useEditorSession';
 
 export default function App() {
@@ -13,6 +14,13 @@ export default function App() {
     moveDocument,
     closeDocument,
   } = useEditorSession();
+  const [settingsOpen, setSettingsOpen] = useState(false);
+
+  useEffect(() => {
+    return window.api.onMenuCommand((command) => {
+      if (command === 'settings') setSettingsOpen(true);
+    });
+  }, []);
 
   return (
     <main className="flex h-screen flex-col overflow-hidden bg-base-100 text-base-content">
@@ -55,6 +63,10 @@ export default function App() {
           <p className="opacity-60">Open a file with File → Open file...</p>
         </div>
       )}
+      <SettingsDialog
+        open={settingsOpen}
+        onClose={() => setSettingsOpen(false)}
+      />
     </main>
   );
 }

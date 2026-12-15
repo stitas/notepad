@@ -80,6 +80,9 @@ export function useEditorSession() {
         case 'redo':
           withActiveDocument(redo);
           break;
+        case 'settings':
+          // App.tsx opens the settings dialog.
+          break;
         default: {
           // Fails to compile when a MenuCommand has no case above.
           const unhandled: never = command;

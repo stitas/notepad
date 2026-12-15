@@ -152,7 +152,7 @@ test('the menu open command opens a file through the file API, and subscriptions
   await renderApp();
   expect(container.textContent).toContain('Open a file');
   expect(container.querySelector('textarea')).toBeNull();
-  expect(menuListeners.size).toBe(1);
+  expect(menuListeners.size).toBe(2);
 
   await sendMenuCommand('open');
 
@@ -165,6 +165,15 @@ test('the menu open command opens a file through the file API, and subscriptions
 
   await act(() => root.render(null));
   expect(menuListeners.size).toBe(0);
+});
+
+test('the Settings menu opens the settings dialog', async () => {
+  await renderApp();
+  expect(container.querySelector('[role="dialog"]')).toBeNull();
+
+  await sendMenuCommand('settings');
+
+  expect(container.querySelector('[role="dialog"]')).not.toBeNull();
 });
 
 test('menu save commands act on the document that is active at that moment', async () => {
