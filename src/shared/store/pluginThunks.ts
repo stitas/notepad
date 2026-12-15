@@ -8,11 +8,24 @@ import { loadThirdPartyPlugin } from '../plugins/ThirdPartyPlugin';
 import { pluginsChanged } from './plugins/pluginsSlice';
 import type { AppDispatch, AppState } from './store';
 
+const PLUGIN_LOAD_TIMEOUT_MS = 7000;
+
 const createPluginThunk = createAsyncThunk.withTypes<{
   state: AppState;
   dispatch: AppDispatch;
   extra: { plugins: ReturnType<typeof createPluginRuntime> };
 }>();
+
+function withTimeout<T>(promise: Promise<T>): Promise<T> {
+  let timer: ReturnType<typeof setTimeout>;
+  const timeout = new Promise<never>((_, reject) => {
+    timer = setTimeout(
+      () => reject(new Error('Plugin load timed out')),
+      PLUGIN_LOAD_TIMEOUT_MS,
+    );
+  });
+  return Promise.race([promise, timeout]).finally(() => clearTimeout(timer));
+}
 
 function getPluginStatuses(manager: PluginManager) {
   return manager.list().map((plugin) => {
@@ -53,7 +66,7 @@ export function createPluginRuntime(
       }
 
       try {
-        nextPlugins.push(await loadThirdPartyPlugin(script));
+        nextPlugins.push(await withTimeout(loadThirdPartyPlugin(script)));
         pluginIds.add(pluginId);
       } catch (error) {
         console.warn(

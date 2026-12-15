@@ -13,6 +13,7 @@ import { createFakeFileApi } from '../../helpers/fakeFileApi';
 
 afterEach(() => {
   vi.useRealTimers();
+  vi.restoreAllMocks();
 });
 
 test('reload publishes bundled and third-party plugins together and updates open documents', async () => {
@@ -64,6 +65,45 @@ test('reload publishes bundled and third-party plugins together and updates open
     manifest: expect.objectContaining({ pluginId: 'example' }),
     enabled: false,
   });
+});
+
+test('reload skips a plugin that times out and loads the next plugin', async () => {
+  vi.useFakeTimers();
+  const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+  const exports = `
+    export function tokenize() { return []; }
+    export function validate() { return []; }
+  `;
+  const readPlugins = async () =>
+    ['pending', 'ready'].map((pluginId) => ({
+      manifest: {
+        pluginId,
+        name: pluginId,
+        version: '1.0.0',
+        languageIds: [pluginId],
+        fileExtensions: [`.${pluginId}`],
+        entryPoint: 'plugin.js',
+      },
+      source:
+        pluginId === 'pending'
+          ? `${exports}\nawait new Promise(() => {});`
+          : exports,
+    }));
+  const store = createAppStore({ ...createFakeFileApi(), readPlugins });
+
+  const reload = store.dispatch(reloadPlugins()).unwrap();
+  await vi.advanceTimersByTimeAsync(2999);
+  expect(warn).not.toHaveBeenCalled();
+  await vi.advanceTimersByTimeAsync(1);
+  await reload;
+
+  expect(warn).toHaveBeenCalledExactlyOnceWith(
+    'Skipping plugin "pending": could not load plugin.js',
+    expect.objectContaining({ message: 'Plugin load timed out' }),
+  );
+  expect(
+    selectPlugins(store.getState()).map(({ manifest }) => manifest.pluginId),
+  ).toEqual(['json', 'markdown', 'ready']);
 });
 
 test('a failed startup scan still loads the bundled plugins', async () => {
