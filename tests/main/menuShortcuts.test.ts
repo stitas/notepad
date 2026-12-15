@@ -67,6 +67,7 @@ describe.each(['darwin', 'win32', 'linux'])('%s shortcuts', (platform) => {
       'Open file...': 'CmdOrCtrl+O',
       Save: 'CmdOrCtrl+S',
       'Save as...': 'CmdOrCtrl+Shift+S',
+      'Markdown preview': 'CmdOrCtrl+Shift+V',
       Undo: 'CmdOrCtrl+Z',
       Redo: isMac ? 'CmdOrCtrl+Shift+Z' : 'CmdOrCtrl+Y',
     });
@@ -79,6 +80,11 @@ describe.each(['darwin', 'win32', 'linux'])('%s shortcuts', (platform) => {
       name: 'save as',
       input: { key: 's', shift: true },
       command: 'saveAs',
+    },
+    {
+      name: 'Markdown preview',
+      input: { key: 'v', shift: true },
+      command: 'togglePreview',
     },
     { name: 'undo', input: {}, command: 'undo' },
     { name: 'undo with Caps Lock', input: { key: 'Z' }, command: 'undo' },
@@ -121,6 +127,7 @@ describe.each(['darwin', 'win32', 'linux'])('%s shortcuts', (platform) => {
       input: { key: isMac ? 'y' : 'z', shift: !isMac },
     },
     { name: 'unregistered shortcut', input: { key: 'p' } },
+    { name: 'paste', input: { key: 'v' } },
     { name: 'open with extra Shift', input: { key: 'o', shift: true } },
   ])('$name is left untouched', ({ input }) => {
     const webContents = createWebContents();
