@@ -5,8 +5,6 @@ import type {
   TokenColors,
 } from '../models/Settings';
 
-export type { Theme, TokenColors };
-
 export type ThemeSettings = {
   theme?: Theme;
   customColors?: TokenColors;

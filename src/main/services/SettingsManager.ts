@@ -34,7 +34,10 @@ export class SettingsManager {
     try {
       const text = await readFile(this.filePath, 'utf8');
       this.current = parseSettings(JSON.parse(text));
-    } catch {
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code !== 'ENOENT') {
+        console.warn('Could not read settings.json, using defaults:', error);
+      }
       this.current = { ...DEFAULT_SETTINGS };
     }
     return this.current;
