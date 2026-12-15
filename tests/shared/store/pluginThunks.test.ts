@@ -92,7 +92,7 @@ test('reload skips a plugin that times out and loads the next plugin', async () 
   const store = createAppStore({ ...createFakeFileApi(), readPlugins });
 
   const reload = store.dispatch(reloadPlugins()).unwrap();
-  await vi.advanceTimersByTimeAsync(2999);
+  await vi.advanceTimersByTimeAsync(6999);
   expect(warn).not.toHaveBeenCalled();
   await vi.advanceTimersByTimeAsync(1);
   await reload;
