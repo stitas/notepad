@@ -8,14 +8,6 @@ import {
   type Settings,
 } from '../../shared/models/Settings';
 
-/** Thrown by `update` when a value is not allowed. */
-export class InvalidSettingError extends Error {
-  constructor(key: string) {
-    super(`Invalid value for setting "${key}"`);
-    this.name = 'InvalidSettingError';
-  }
-}
-
 /** Reads and writes settings.json. Runs in the main process only. */
 export class SettingsManager {
   private current: Settings = { ...DEFAULT_SETTINGS };
@@ -63,7 +55,6 @@ export class SettingsManager {
     value: unknown,
   ): Promise<Settings> {
     const valid = validateSetting(key, value);
-    if (valid === undefined) throw new InvalidSettingError(key);
 
     this.current = { ...this.current, [key]: valid };
     await this.save();

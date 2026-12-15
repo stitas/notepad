@@ -80,12 +80,21 @@ const validators: {
 export const isSettingKey = (key: unknown): key is SettingKey =>
   typeof key === 'string' && Object.hasOwn(validators, key);
 
-/** Returns `value` if it is valid for `key`, otherwise `undefined`. */
+export class InvalidSettingError extends Error {
+  constructor(key: string) {
+    super(`Invalid value for setting "${key}"`);
+    this.name = 'InvalidSettingError';
+  }
+}
+
+/** Returns `value` if it is valid for `key`, otherwise throws. */
 export function validateSetting<K extends SettingKey>(
   key: K,
   value: unknown,
-): Settings[K] | undefined {
-  return validators[key](value);
+): Settings[K] {
+  const valid = validators[key](value);
+  if (valid === undefined) throw new InvalidSettingError(key);
+  return valid;
 }
 
 /**
@@ -96,7 +105,7 @@ export function parseSettings(raw: unknown): Settings {
   const input = isObject(raw) ? raw : {};
   const settings = { ...DEFAULT_SETTINGS };
   for (const key of Object.keys(validators) as SettingKey[]) {
-    const value = validateSetting(key, input[key]);
+    const value = validators[key](input[key]);
     if (value !== undefined) {
       (settings as Record<SettingKey, unknown>)[key] = value;
     }

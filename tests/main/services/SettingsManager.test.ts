@@ -2,11 +2,11 @@ import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, expect, test } from 'vitest';
+import { SettingsManager } from '../../../src/main/services/SettingsManager';
 import {
+  DEFAULT_SETTINGS,
   InvalidSettingError,
-  SettingsManager,
-} from '../../../src/main/services/SettingsManager';
-import { DEFAULT_SETTINGS } from '../../../src/shared/models/Settings';
+} from '../../../src/shared/models/Settings';
 
 let dir: string;
 let file: string;

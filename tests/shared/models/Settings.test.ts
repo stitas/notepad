@@ -1,6 +1,7 @@
 import { expect, test } from 'vitest';
 import {
   DEFAULT_SETTINGS,
+  InvalidSettingError,
   parseSettings,
   validateSetting,
 } from '../../../src/shared/models/Settings';
@@ -32,8 +33,8 @@ test('keeps valid fields and replaces invalid ones with defaults', () => {
 });
 
 test('rejects out of range numbers', () => {
-  expect(validateSetting('fontSize', 0)).toBeUndefined();
-  expect(validateSetting('fontSize', 12.5)).toBeUndefined();
+  expect(() => validateSetting('fontSize', 0)).toThrow(InvalidSettingError);
+  expect(() => validateSetting('fontSize', 12.5)).toThrow(InvalidSettingError);
   expect(validateSetting('fontSize', 12)).toBe(12);
-  expect(validateSetting('tabSize', 17)).toBeUndefined();
+  expect(() => validateSetting('tabSize', 17)).toThrow(InvalidSettingError);
 });
