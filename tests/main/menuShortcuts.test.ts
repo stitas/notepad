@@ -2,6 +2,7 @@ import { EventEmitter } from 'node:events';
 import type {
   BrowserWindow,
   Input,
+  MenuItem,
   MenuItemConstructorOptions,
 } from 'electron';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
@@ -67,9 +68,23 @@ describe.each(['darwin', 'win32', 'linux'])('%s shortcuts', (platform) => {
       'Open file...': 'CmdOrCtrl+O',
       Save: 'CmdOrCtrl+S',
       'Save as...': 'CmdOrCtrl+Shift+S',
+      'Markdown preview': 'CmdOrCtrl+Shift+V',
       Undo: 'CmdOrCtrl+Z',
       Redo: isMac ? 'CmdOrCtrl+Shift+Z' : 'CmdOrCtrl+Y',
     });
+  });
+
+  test('the top-level Plugins menu opens Plugin Manager', () => {
+    const webContents = createWebContents();
+    const template = menu.buildFromTemplate.mock.calls[0][0];
+    const plugins = template.find((item) => item.label === 'Plugins');
+    const submenu = Array.isArray(plugins?.submenu) ? plugins.submenu : [];
+    const item = submenu.find((item) => item.label === 'Plugin Manager...');
+    item?.click?.(item as unknown as MenuItem, undefined, {});
+
+    expect(webContents.send.mock.calls).toEqual([
+      [IpcChannels.MenuCommand, 'openPluginManager'],
+    ]);
   });
 
   test.each([
@@ -79,6 +94,11 @@ describe.each(['darwin', 'win32', 'linux'])('%s shortcuts', (platform) => {
       name: 'save as',
       input: { key: 's', shift: true },
       command: 'saveAs',
+    },
+    {
+      name: 'Markdown preview',
+      input: { key: 'v', shift: true },
+      command: 'togglePreview',
     },
     { name: 'undo', input: {}, command: 'undo' },
     { name: 'undo with Caps Lock', input: { key: 'Z' }, command: 'undo' },
@@ -121,6 +141,7 @@ describe.each(['darwin', 'win32', 'linux'])('%s shortcuts', (platform) => {
       input: { key: isMac ? 'y' : 'z', shift: !isMac },
     },
     { name: 'unregistered shortcut', input: { key: 'p' } },
+    { name: 'paste', input: { key: 'v' } },
     { name: 'open with extra Shift', input: { key: 'o', shift: true } },
   ])('$name is left untouched', ({ input }) => {
     const webContents = createWebContents();

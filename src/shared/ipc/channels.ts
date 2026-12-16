@@ -21,6 +21,10 @@ export const IpcChannels = {
   GetSettings: 'settings:get',
   /** renderer -> main (invoke): change one setting and save settings.json. */
   UpdateSetting: 'settings:update',
+  /** renderer -> main (invoke): discover plugin manifests and scripts. */
+  ReadPlugins: 'plugins:read',
+  /** renderer -> main (invoke): show the plugins folder in the file manager. */
+  OpenPluginFolder: 'plugins:open-folder',
 } as const;
 
 export type IpcChannel = (typeof IpcChannels)[keyof typeof IpcChannels];

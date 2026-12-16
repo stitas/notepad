@@ -1,21 +1,46 @@
-import { Fragment } from 'react';
+import { Fragment, useRef } from 'react';
 import { Group, Panel, Separator } from 'react-resizable-panels';
+import {
+  selectValidationNotification,
+  validationNotificationDismissed,
+} from '../shared/store/editor/editorSlice';
 import EditorPane from './components/EditorPane';
+import MarkdownPreviewPanel from './components/MarkdownPreviewPanel';
+import PluginDialog from './components/PluginDialog';
+import { useAppDispatch, useAppSelector } from './hooks/store';
 import { useEditorSession } from './hooks/useEditorSession';
 
 export default function App() {
+  const pluginDialog = useRef<HTMLDialogElement>(null);
+  const dispatch = useAppDispatch();
+  const validationNotification = useAppSelector(selectValidationNotification);
   const {
     documents,
+    previewDocumentIds,
+    togglePreview,
     activeDocument,
     setActiveDocument,
     editDocument,
     saveDocument,
     moveDocument,
     closeDocument,
-  } = useEditorSession();
+  } = useEditorSession(() => pluginDialog.current?.showModal());
 
   return (
     <main className="flex h-screen flex-col overflow-hidden bg-base-100 text-base-content">
+      <PluginDialog ref={pluginDialog} />
+      {validationNotification && (
+        <div className="alert alert-warning shrink-0">
+          <p className="min-w-0 wrap-anywhere">{validationNotification}</p>
+          <button
+            type="button"
+            className="btn btn-sm"
+            onClick={() => dispatch(validationNotificationDismissed())}
+          >
+            Dismiss
+          </button>
+        </div>
+      )}
       {documents.length > 0 ? (
         <Group orientation="horizontal" className="min-h-0 flex-1">
           {documents.map((doc, index) => {
@@ -45,6 +70,25 @@ export default function App() {
                     onClose={() => closeDocument(id)}
                   />
                 </Panel>
+
+                {previewDocumentIds.includes(id) && (
+                  <>
+                    <Separator className="w-1 bg-base-300 transition-colors hover:bg-primary" />
+
+                    <Panel
+                      id={`${id}-preview`}
+                      minSize="200px"
+                      className="flex min-h-0 flex-col"
+                    >
+                      <MarkdownPreviewPanel
+                        fileName={doc.fileName}
+                        text={doc.textBuffer.getText()}
+                        onSelect={() => setActiveDocument(id)}
+                        onClose={() => togglePreview(id)}
+                      />
+                    </Panel>
+                  </>
+                )}
               </Fragment>
             );
           })}

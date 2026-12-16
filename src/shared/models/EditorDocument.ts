@@ -10,7 +10,6 @@ type EditorDocumentOptions = {
   documentId?: string;
   filePath?: string | null;
   fileName?: string;
-  // Not passed by anyone yet. PluginManager (#13) will set it from the file extension.
   languageId?: string;
   encoding?: string;
   text?: string;
@@ -23,7 +22,7 @@ export class EditorDocument {
   readonly documentId: string;
   filePath: string | null;
   fileName: string;
-  readonly languageId: string;
+  languageId: string;
   readonly encoding: string;
   isDirty = false;
   revision = 0;
