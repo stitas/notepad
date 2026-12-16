@@ -104,53 +104,45 @@ test('unclosed strings, comments, templates and regexes do not throw or hang', (
 
 const validate = (text: string) => new JsPlugin().validate(text);
 
-test('valid code has no errors', () => {
+test('valid code, JSX included, has no errors', () => {
   expect(validate('const add = (a, b) => a + b;\nadd(1, 2);')).toEqual([]);
+  expect(validate('const el = <div>{x}</div>;')).toEqual([]);
 });
 
-test('a misspelled keyword suggests the closest one', () => {
+test('a misspelled keyword suggests the right one', () => {
   expect(validate('varr x = 1')).toEqual([
     {
       line: 0,
       startCol: 0,
       endCol: 4,
-      message: "Unknown keyword 'varr'",
+      message: 'Unknown keyword or identifier.',
       suggestion: "Did you mean 'var'?",
       severity: 'error',
       errorType: 'syntax',
     },
   ]);
-  // One error for the line, though Lezer finds two.
-  expect(validate('functoin add(a, b) {}')).toMatchObject([
-    { line: 0, startCol: 0, endCol: 8, suggestion: "Did you mean 'function'?" },
-  ]);
-  expect(validate('x = 1\nconts y = 2')).toMatchObject([
-    { line: 1, startCol: 0, endCol: 5, suggestion: "Did you mean 'const'?" },
-  ]);
 });
 
-test('a word far from any keyword gets no suggestion', () => {
-  expect(validate('banana x = 1')).toMatchObject([
+test('missing punctuation underlines the character before the gap', () => {
+  expect(validate('foo(1 2)')).toMatchObject([
     {
-      message: "Unexpected word 'banana'",
-      suggestion: '',
-      errorType: 'syntax',
-    },
-  ]);
-  // One letter is not a typo of `do`.
-  expect(validate('x y')).toMatchObject([{ suggestion: '' }]);
-});
-
-test('other errors are punctuation errors', () => {
-  expect(validate('let x = (1;')).toEqual([
-    {
-      line: 0,
-      startCol: 9,
-      endCol: 10,
-      message: 'Unexpected token',
-      suggestion: '',
-      severity: 'error',
+      startCol: 4,
+      endCol: 5,
+      message: "',' expected.",
       errorType: 'punctuation',
     },
+  ]);
+  expect(validate('console.log("hi"')).toMatchObject([
+    { startCol: 15, endCol: 16, message: "')' expected." },
+  ]);
+  // Only the first error of a line: `functoin add(a, b) {}` has two.
+  expect(validate('functoin add(a, b) {}')).toMatchObject([
+    { startCol: 0, endCol: 8, suggestion: "Did you mean 'function'?" },
+  ]);
+});
+
+test('an unterminated string is a syntax error', () => {
+  expect(validate('const s = "abc')).toMatchObject([
+    { message: 'Unterminated string literal.', errorType: 'syntax' },
   ]);
 });

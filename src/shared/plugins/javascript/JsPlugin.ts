@@ -1,5 +1,6 @@
 import type { SyntaxNode } from '@lezer/common';
 import { parser } from '@lezer/javascript';
+import ts from 'typescript';
 import type { DiagnosticError } from '../../models/DiagnosticError';
 import type { Token } from '../../models/Token';
 import type { LanguagePlugin, PluginManifest } from '../LanguagePlugin';
@@ -8,8 +9,8 @@ import {
   type TokenTypeMap,
   type TokenTypeResolver,
 } from '../lezerTokenizer';
-import { closestWord, errorRange, firstErrorPerLine } from '../validation';
-import { indexLines } from '../positions';
+import { errorRange, firstErrorPerLine } from '../validation';
+import { indexLines, type LineIndex } from '../positions';
 import manifest from './manifest.json';
 
 // In @lezer/javascript each keyword is a node named after itself.
@@ -127,44 +128,27 @@ const TOKEN_TYPES: TokenTypeMap = {
   PrivatePropertyDefinition: propertyDefinition,
 };
 
-// Words that start a statement, for suggesting a fix to a misspelled one.
-// Not KEYWORDS: that list has node names and contextual words like `of`.
-const STATEMENT_KEYWORDS = [
-  'var',
-  'let',
-  'const',
-  'function',
-  'class',
-  'return',
-  'if',
-  'else',
-  'for',
-  'while',
-  'do',
-  'switch',
-  'case',
-  'break',
-  'continue',
-  'try',
-  'catch',
-  'finally',
-  'throw',
-  'new',
-  'import',
-  'export',
-  'async',
-  'await',
-  'typeof',
-  'delete',
-];
-
-// The name before an error, if it is a whole statement like `varr` in
-// `varr x = 1`: Lezer reads `varr` as a statement and puts the error after it.
-const loneName = (error: SyntaxNode): SyntaxNode | undefined => {
-  const name = error.prevSibling;
-  if (error.parent?.name !== 'ExpressionStatement') return undefined;
-  if (name?.name !== 'VariableName' || name.prevSibling) return undefined;
-  return name;
+// A TypeScript parse error as a DiagnosticError. TypeScript reports a
+// missing token at the token after the gap, e.g. "',' expected." at `2` in
+// `foo(1 2)`; an empty range underlines the character before the gap.
+const toDiagnostic = (
+  diagnostic: ts.Diagnostic,
+  text: string,
+  index: LineIndex,
+): DiagnosticError => {
+  const message = ts.flattenDiagnosticMessageText(diagnostic.messageText, ' ');
+  const expected = message.endsWith('expected.');
+  const from = diagnostic.start ?? 0;
+  const to = expected ? from : from + (diagnostic.length ?? 0);
+  // "Unknown keyword or identifier. Did you mean 'var'?"
+  const [, rest, hint] = /^(.*?)\s*(Did you mean .*)?$/.exec(message) ?? [];
+  return {
+    ...errorRange(text, index, from, to),
+    message: rest || message,
+    suggestion: hint ?? '',
+    severity: 'error',
+    errorType: expected ? 'punctuation' : 'syntax',
+  };
 };
 
 // Bundled plugin that colors .js, .mjs and .cjs files (spec NP-03, NP-04).
@@ -177,41 +161,26 @@ export class JsPlugin implements LanguagePlugin {
     return tokenizeWithLezer(parser, TOKEN_TYPES, text);
   }
 
-  // Reports the first syntax or punctuation error of each line (spec NP-05).
+  // Reports the first syntax error of each line (spec NP-05), as found by
+  // TypeScript's parser. No type checking: a lone file has no project.
   validate(text: string): DiagnosticError[] {
-    const tree = parser.parse(text);
+    const file = ts.createSourceFile(
+      'file.js',
+      text,
+      ts.ScriptTarget.Latest,
+      false,
+      ts.ScriptKind.JS,
+    );
     const index = indexLines(text);
-    const errors: DiagnosticError[] = [];
-
-    tree.iterate({
-      enter: ({ node }) => {
-        if (!node.type.isError) return;
-        const name = loneName(node);
-        if (!name) {
-          errors.push({
-            ...errorRange(text, index, node.from, node.to),
-            message: 'Unexpected token',
-            suggestion: '',
-            severity: 'error',
-            errorType: 'punctuation',
-          });
-          return;
-        }
-        // Error recovery may leave the space after the name in its node.
-        const word = text.slice(name.from, name.to).trimEnd();
-        const keyword = closestWord(word, STATEMENT_KEYWORDS);
-        errors.push({
-          ...errorRange(text, index, name.from, name.from + word.length),
-          message: keyword
-            ? `Unknown keyword '${word}'`
-            : `Unexpected word '${word}'`,
-          suggestion: keyword ? `Did you mean '${keyword}'?` : '',
-          severity: 'error',
-          errorType: 'syntax',
-        });
-      },
-    });
-
-    return firstErrorPerLine(errors);
+    // parseDiagnostics is internal API, but the public way to get the same
+    // errors needs a whole Program.
+    const { parseDiagnostics } = file as unknown as {
+      parseDiagnostics: ts.Diagnostic[];
+    };
+    return firstErrorPerLine(
+      parseDiagnostics.map((diagnostic) =>
+        toDiagnostic(diagnostic, text, index),
+      ),
+    );
   }
 }
