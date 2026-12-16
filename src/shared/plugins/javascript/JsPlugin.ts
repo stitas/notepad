@@ -1,5 +1,6 @@
 import type { SyntaxNode } from '@lezer/common';
 import { parser } from '@lezer/javascript';
+import ts from 'typescript';
 import type { DiagnosticError } from '../../models/DiagnosticError';
 import type { Token } from '../../models/Token';
 import type { LanguagePlugin, PluginManifest } from '../LanguagePlugin';
@@ -8,6 +9,7 @@ import {
   type TokenTypeMap,
   type TokenTypeResolver,
 } from '../lezerTokenizer';
+import { toDiagnostics, type Problem } from '../validation';
 import manifest from './manifest.json';
 
 // In @lezer/javascript each keyword is a node named after itself.
@@ -125,6 +127,24 @@ const TOKEN_TYPES: TokenTypeMap = {
   PrivatePropertyDefinition: propertyDefinition,
 };
 
+// A TypeScript parse error as a Problem. TypeScript reports a missing token
+// at the token after the gap, e.g. "',' expected." at `2` in `foo(1 2)`, so
+// those get an empty range: the character before the gap is underlined.
+const toProblem = (diagnostic: ts.Diagnostic): Problem => {
+  const message = ts.flattenDiagnosticMessageText(diagnostic.messageText, ' ');
+  const expected = message.endsWith('expected.');
+  const from = diagnostic.start ?? 0;
+  // "Unknown keyword or identifier. Did you mean 'var'?"
+  const [, rest, hint] = /^(.*?)\s*(Did you mean .*)?$/.exec(message) ?? [];
+  return {
+    from,
+    to: expected ? from : from + (diagnostic.length ?? 0),
+    message: rest || message,
+    suggestion: hint ?? '',
+    errorType: expected ? 'punctuation' : 'syntax',
+  };
+};
+
 // Bundled plugin that colors .js, .mjs and .cjs files (spec NP-03, NP-04).
 export class JsPlugin implements LanguagePlugin {
   getManifest(): PluginManifest {
@@ -135,8 +155,21 @@ export class JsPlugin implements LanguagePlugin {
     return tokenizeWithLezer(parser, TOKEN_TYPES, text);
   }
 
-  // Validation is not part of #15.
-  validate(_text: string): DiagnosticError[] {
-    return [];
+  // Reports the first syntax error of each line (spec NP-05), as found by
+  // TypeScript's parser. No type checking: a lone file has no project.
+  validate(text: string): DiagnosticError[] {
+    const file = ts.createSourceFile(
+      'file.js',
+      text,
+      ts.ScriptTarget.Latest,
+      false,
+      ts.ScriptKind.JS,
+    );
+    // parseDiagnostics is internal API, but the public way to get the same
+    // errors needs a whole Program.
+    const { parseDiagnostics } = file as unknown as {
+      parseDiagnostics: ts.Diagnostic[];
+    };
+    return toDiagnostics(text, parseDiagnostics.map(toProblem));
   }
 }

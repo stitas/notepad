@@ -139,3 +139,21 @@ test('unchanged normalized text from a CRLF document preserves redo history', ()
   expect(doc.textBuffer.getText()).toBe('first\nlast!');
   expect(doc.revision).toBe(1);
 });
+
+test('edits move error underlines along with the text', () => {
+  const document = new EditorDocument({ text: 'a = varr' });
+  const error = {
+    line: 0,
+    startCol: 4,
+    endCol: 8,
+    message: 'Unknown',
+    suggestion: '',
+    severity: 'error',
+    errorType: 'syntax',
+  } as const;
+  document.errors = [error];
+
+  document.edit('abc = varr');
+
+  expect(document.errors).toEqual([{ ...error, startCol: 6, endCol: 10 }]);
+});

@@ -186,6 +186,39 @@ test('a long single-line document stays fast', () => {
   expect(performance.now() - start).toBeLessThan(2500);
 });
 
-test('validate returns no errors yet', () => {
-  expect(new JsonPlugin().validate('{')).toEqual([]);
+const validate = (text: string) => new JsonPlugin().validate(text);
+
+test('valid or empty JSON has no errors', () => {
+  expect(validate('{"a": [1, true, null], "b": {"c": "d"}}')).toEqual([]);
+  expect(validate('')).toEqual([]);
+});
+
+test('a missing token underlines the character before the gap', () => {
+  expect(validate('{"a": 1 "b": 2}')).toEqual([
+    {
+      line: 0,
+      startCol: 6,
+      endCol: 7,
+      message: 'Comma expected',
+      suggestion: '',
+      severity: 'error',
+      errorType: 'punctuation',
+    },
+  ]);
+  // On the line that is missing the comma, not the next one.
+  expect(validate('{\n  "a": 1\n  "b": 2\n}')).toMatchObject([
+    { line: 1, startCol: 7, message: 'Comma expected' },
+  ]);
+  expect(validate('{"a": 1')).toMatchObject([
+    { startCol: 6, message: 'Close brace expected' },
+  ]);
+});
+
+test('other errors underline the text they are about', () => {
+  expect(validate('{"a": tru}')).toMatchObject([
+    { startCol: 6, endCol: 9, message: 'Invalid symbol', errorType: 'syntax' },
+  ]);
+  expect(validate('// note\n{}')).toMatchObject([
+    { startCol: 0, endCol: 7, message: 'Invalid comment token' },
+  ]);
 });

@@ -1,7 +1,10 @@
-import { useMemo, useRef, type ReactNode } from 'react';
+import { useMemo, useRef } from 'react';
+import type { DiagnosticError } from '../../shared/models/DiagnosticError';
 import type { EditorDocument } from '../../shared/models/EditorDocument';
-import type { Token } from '../../shared/models/Token';
 import { useSettings } from '../settings/SettingsContext';
+import ErrorTooltip from './editor/ErrorTooltip';
+import { highlightText, underlineErrors } from './editor/highlightText';
+import { useErrorHover } from './editor/useErrorHover';
 import LineNumberGutter from './LineNumberGutter';
 
 type EditorProps = {
@@ -10,38 +13,31 @@ type EditorProps = {
   onChange: (text: string) => void;
 };
 
-function highlightText(text: string, tokens: Token[]): ReactNode[] {
-  // Match the textarea's line endings and the tokenizer's zero-based positions.
-  const displayText = text.replace(/\r\n?/g, '\n');
-  const lineStarts = [0];
-  for (const newline of displayText.matchAll(/\n/g)) {
-    lineStarts.push(newline.index + 1);
-  }
+const NO_ERRORS: DiagnosticError[] = [];
 
-  const parts: ReactNode[] = [];
-  let end = 0;
-  for (const token of tokens) {
-    const lineStart = lineStarts[token.line];
-    const start = lineStart + token.startCol;
-    parts.push(displayText.slice(end, start));
-    end = lineStart + token.endCol;
-    parts.push(
-      <span key={start} style={{ color: `var(--token-${token.tokenType})` }}>
-        {displayText.slice(start, end)}
-      </span>,
-    );
-  }
-  parts.push(displayText.slice(end));
-  return parts;
-}
+// A layer drawn under the textarea's text, in the same place and font.
+const OVERLAY =
+  'pointer-events-none absolute inset-0 col-start-2 col-end-3 row-start-1 row-end-2 overflow-hidden font-inherit-mono whitespace-pre';
 
 export default function Editor({ doc, isActive, onChange }: EditorProps) {
   const textareaRef = useRef<HTMLTextAreaElement>(null);
-  const { tabSize } = useSettings().settings;
+  const { tabSize, validationEnabled } = useSettings().settings;
   const text = doc.textBuffer.getText();
+  const { tokens } = doc;
+  // Validation still runs when it is off; its errors are just not shown.
+  const errors = validationEnabled ? doc.errors : NO_ERRORS;
   const highlightedText = useMemo(
-    () => (doc.tokens.length ? highlightText(text, doc.tokens) : null),
-    [text, doc.tokens],
+    () => (tokens.length ? highlightText(text, tokens) : null),
+    [text, tokens],
+  );
+  const underlinedErrors = useMemo(
+    () => (errors.length ? underlineErrors(text, errors) : null),
+    [text, errors],
+  );
+  const { measureRef, hover, onMouseMove, onMouseLeave } = useErrorHover(
+    text,
+    errors,
+    tabSize,
   );
 
   function onKeyDown(e: React.KeyboardEvent<HTMLTextAreaElement>) {
@@ -74,13 +70,30 @@ export default function Editor({ doc, isActive, onChange }: EditorProps) {
     >
       <div className="relative isolate grid min-h-full w-max min-w-full grid-cols-[auto_1fr]">
         <LineNumberGutter lineCount={doc.textBuffer.getLineCount()} />
+        {/* One character of the editor font, to map the mouse to a column. */}
+        <span
+          ref={measureRef}
+          aria-hidden="true"
+          className="invisible absolute font-inherit-mono whitespace-pre"
+        >
+          0
+        </span>
         {highlightedText && (
           <pre
             aria-hidden="true"
             style={{ tabSize }}
-            className="pointer-events-none absolute inset-0 col-start-2 col-end-3 row-start-1 row-end-2 overflow-hidden font-inherit-mono whitespace-pre forced-colors:hidden"
+            className={`${OVERLAY} forced-colors:hidden`}
           >
             {highlightedText}
+          </pre>
+        )}
+        {underlinedErrors && (
+          <pre
+            aria-hidden="true"
+            style={{ tabSize }}
+            className={`${OVERLAY} text-transparent`}
+          >
+            {underlinedErrors}
           </pre>
         )}
         <textarea
@@ -98,7 +111,10 @@ export default function Editor({ doc, isActive, onChange }: EditorProps) {
           value={text}
           onChange={(e) => onChange(e.target.value)}
           onKeyDown={onKeyDown}
+          onMouseMove={onMouseMove}
+          onMouseLeave={onMouseLeave}
         />
+        {hover && <ErrorTooltip hover={hover} />}
       </div>
     </div>
   );

@@ -102,6 +102,47 @@ test('unclosed strings, comments, templates and regexes do not throw or hang', (
   expect(performance.now() - start).toBeLessThan(1000);
 });
 
-test('validate returns no errors', () => {
-  expect(new JsPlugin().validate('function (')).toEqual([]);
+const validate = (text: string) => new JsPlugin().validate(text);
+
+test('valid code, JSX included, has no errors', () => {
+  expect(validate('const add = (a, b) => a + b;\nadd(1, 2);')).toEqual([]);
+  expect(validate('const el = <div>{x}</div>;')).toEqual([]);
+});
+
+test('a misspelled keyword suggests the right one', () => {
+  expect(validate('varr x = 1')).toEqual([
+    {
+      line: 0,
+      startCol: 0,
+      endCol: 4,
+      message: 'Unknown keyword or identifier.',
+      suggestion: "Did you mean 'var'?",
+      severity: 'error',
+      errorType: 'syntax',
+    },
+  ]);
+});
+
+test('missing punctuation underlines the character before the gap', () => {
+  expect(validate('foo(1 2)')).toMatchObject([
+    {
+      startCol: 4,
+      endCol: 5,
+      message: "',' expected.",
+      errorType: 'punctuation',
+    },
+  ]);
+  expect(validate('console.log("hi"')).toMatchObject([
+    { startCol: 15, endCol: 16, message: "')' expected." },
+  ]);
+  // Only the first error of a line: `functoin add(a, b) {}` has two.
+  expect(validate('functoin add(a, b) {}')).toMatchObject([
+    { startCol: 0, endCol: 8, suggestion: "Did you mean 'function'?" },
+  ]);
+});
+
+test('an unterminated string is a syntax error', () => {
+  expect(validate('const s = "abc')).toMatchObject([
+    { message: 'Unterminated string literal.', errorType: 'syntax' },
+  ]);
 });

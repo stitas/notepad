@@ -104,6 +104,26 @@ test('unfinished Markdown does not throw', () => {
   }
 });
 
-test('validate returns no errors', () => {
-  expect(new MarkdownPlugin().validate('*unclosed [link')).toEqual([]);
+const validate = (text: string) => new MarkdownPlugin().validate(text);
+
+test('closed code blocks and inline markup have no errors', () => {
+  expect(validate('```js\ncode\n```\n')).toEqual([]);
+  expect(validate('*unclosed [link')).toEqual([]);
+});
+
+test('an unclosed code block underlines its opening fence', () => {
+  expect(validate('text\n```js\ncode\n')).toEqual([
+    {
+      line: 1,
+      startCol: 0,
+      endCol: 3,
+      message: 'Unclosed code block',
+      suggestion: 'Add ``` to close it',
+      severity: 'error',
+      errorType: 'punctuation',
+    },
+  ]);
+  expect(validate('~~~~\ncode')).toMatchObject([
+    { endCol: 4, suggestion: 'Add ~~~~ to close it' },
+  ]);
 });

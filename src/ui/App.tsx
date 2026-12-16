@@ -5,6 +5,7 @@ import {
   validationNotificationDismissed,
 } from '../shared/store/editor/editorSlice';
 import EditorPane from './components/EditorPane';
+import ErrorCounters from './components/ErrorCounters';
 import MarkdownPreviewPanel from './components/MarkdownPreviewPanel';
 import PluginDialog from './components/PluginDialog';
 import SettingsDialog from './components/SettingsDialog';
@@ -111,6 +112,7 @@ export default function App() {
           </p>
         </div>
       )}
+      <ErrorCounters doc={activeDocument} />
     </main>
   );
 }
