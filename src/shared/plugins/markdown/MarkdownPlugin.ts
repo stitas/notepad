@@ -3,7 +3,7 @@ import type { DiagnosticError } from '../../models/DiagnosticError';
 import type { Token } from '../../models/Token';
 import type { LanguagePlugin, PluginManifest } from '../LanguagePlugin';
 import { tokenizeWithLezer, type TokenTypeMap } from '../lezerTokenizer';
-import { indexLines, splitByLine } from '../positions';
+import { toDiagnostics, type Problem } from '../validation';
 import manifest from './manifest.json';
 
 // Node names come from @lezer/markdown's grammar.
@@ -46,25 +46,24 @@ export class MarkdownPlugin implements LanguagePlugin {
 
   // Reports ``` code blocks that are never closed (spec NP-05).
   validate(text: string): DiagnosticError[] {
-    const index = indexLines(text);
-    const errors: DiagnosticError[] = [];
+    const problems: Problem[] = [];
 
     parser.parse(text).iterate({
       enter: ({ node }) => {
         if (node.name !== 'FencedCode') return;
         const marks = node.getChildren('CodeMark');
         if (marks.length !== 1) return;
-        const [open] = marks;
-        errors.push({
-          ...splitByLine(index, open.from, open.to)[0],
+        const [{ from, to }] = marks;
+        problems.push({
+          from,
+          to,
           message: 'Unclosed code block',
-          suggestion: `Add ${text.slice(open.from, open.to)} to close it`,
-          severity: 'error',
+          suggestion: `Add ${text.slice(from, to)} to close it`,
           errorType: 'punctuation',
         });
       },
     });
 
-    return errors;
+    return toDiagnostics(text, problems);
   }
 }
