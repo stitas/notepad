@@ -150,6 +150,9 @@ test('validation errors are underlined until the code is fixed', async () => {
 
     const underlined = container.querySelectorAll('.decoration-wavy');
     expect([...underlined].map((span) => span.textContent)).toEqual(['varr']);
+    expect(container.querySelector('footer')?.textContent).toBe(
+      'Syntax errors: 1Punctuation errors: 0',
+    );
 
     const { documentId } = store.getState().editor.documents[0];
     await act(() => {
@@ -158,6 +161,34 @@ test('validation errors are underlined until the code is fixed', async () => {
     });
 
     expect(container.querySelector('.decoration-wavy')).toBeNull();
+    expect(container.querySelector('footer')?.textContent).toContain(
+      'Syntax errors: 0',
+    );
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
+test('files without a language plugin have no error counters', async () => {
+  await store.dispatch(reloadPlugins()).unwrap();
+  await renderApp();
+
+  vi.useFakeTimers();
+  try {
+    await act(() => {
+      store.dispatch(
+        fileOpened({
+          filePath: '/notes.txt',
+          fileName: 'notes.txt',
+          encoding: 'utf-8',
+          text: 'varr x = 1',
+        }),
+      );
+      vi.advanceTimersByTime(300);
+    });
+
+    expect(container.querySelector('textarea')).not.toBeNull();
+    expect(container.querySelector('footer')).toBeNull();
   } finally {
     vi.useRealTimers();
   }

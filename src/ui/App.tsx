@@ -116,17 +116,21 @@ export default function App() {
           <p className="opacity-60">Open a file with File → Open file...</p>
         </div>
       )}
-      {activeDocument && validationEnabled && (
-        <footer className="flex shrink-0 gap-4 border-t border-base-300 px-3 py-1 text-sm">
-          <span>
-            Syntax errors: {countErrors(activeDocument.errors, 'syntax')}
-          </span>
-          <span>
-            Punctuation errors:{' '}
-            {countErrors(activeDocument.errors, 'punctuation')}
-          </span>
-        </footer>
-      )}
+      {/* Only files a plugin validates, e.g. not .txt. The language is
+          known once the file is first validated. */}
+      {activeDocument &&
+        validationEnabled &&
+        activeDocument.languageId !== 'plaintext' && (
+          <footer className="flex shrink-0 gap-4 border-t border-base-300 px-3 py-1 text-sm">
+            <span>
+              Syntax errors: {countErrors(activeDocument.errors, 'syntax')}
+            </span>
+            <span>
+              Punctuation errors:{' '}
+              {countErrors(activeDocument.errors, 'punctuation')}
+            </span>
+          </footer>
+        )}
     </main>
   );
 }
