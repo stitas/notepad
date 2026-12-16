@@ -72,12 +72,7 @@ export const createMenu = (window: BrowserWindow) => {
     },
     {
       label: 'Plugins',
-      submenu: [
-        {
-          label: 'Plugin Manager...',
-          click: () => send('openPluginManager'),
-        },
-      ],
+      click: () => send('openPluginManager'),
     },
     {
       label: 'Settings',

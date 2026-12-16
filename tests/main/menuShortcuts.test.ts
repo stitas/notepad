@@ -74,13 +74,12 @@ describe.each(['darwin', 'win32', 'linux'])('%s shortcuts', (platform) => {
     });
   });
 
-  test('the top-level Plugins menu opens Plugin Manager', () => {
+  test('clicking the top-level Plugins item opens Plugin Manager directly', () => {
     const webContents = createWebContents();
     const template = menu.buildFromTemplate.mock.calls[0][0];
     const plugins = template.find((item) => item.label === 'Plugins');
-    const submenu = Array.isArray(plugins?.submenu) ? plugins.submenu : [];
-    const item = submenu.find((item) => item.label === 'Plugin Manager...');
-    item?.click?.(item as unknown as MenuItem, undefined, {});
+    expect(plugins?.submenu).toBeUndefined();
+    plugins?.click?.(plugins as unknown as MenuItem, undefined, {});
 
     expect(webContents.send.mock.calls).toEqual([
       [IpcChannels.MenuCommand, 'openPluginManager'],
