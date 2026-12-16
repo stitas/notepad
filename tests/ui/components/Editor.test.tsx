@@ -82,42 +82,60 @@ test('the plugin manager menu command opens the dialog with no document open', a
   expect(showModal).toHaveBeenCalledOnce();
 });
 
-test('a plugin failure shows a dismissible notification in the editor', async () => {
-  store = createAppStore({
-    ...fileApi,
-    readPlugins: async () => [
-      {
-        manifest: {
-          pluginId: 'example',
-          name: 'Example',
-          version: '1.0.0',
-          languageIds: ['example'],
-          fileExtensions: ['.example'],
-          entryPoint: 'plugin.js',
-        },
-        source: `
-          export function tokenize() { return []; }
-          export function validate() { throw new Error('Invalid plugin result'); }
-        `,
-      },
-    ],
+describe('validation', () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
   });
-  await store.dispatch(reloadPlugins()).unwrap();
-  await renderApp();
 
-  vi.useFakeTimers();
-  try {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  // Runs `action`, then the validation it schedules.
+  async function andValidate(action: () => void) {
     await act(() => {
-      store.dispatch(
-        fileOpened({
-          filePath: '/test.example',
-          fileName: 'test.example',
-          encoding: 'utf-8',
-          text: 'sample',
-        }),
-      );
+      action();
       vi.advanceTimersByTime(300);
     });
+  }
+
+  // Loads the plugins, renders the app, then opens and validates a file.
+  async function openAndValidate(fileName: string, text: string) {
+    await store.dispatch(reloadPlugins()).unwrap();
+    await renderApp();
+    await andValidate(() =>
+      store.dispatch(
+        fileOpened({
+          filePath: `/${fileName}`,
+          fileName,
+          encoding: 'utf-8',
+          text,
+        }),
+      ),
+    );
+  }
+
+  test('a plugin failure shows a dismissible notification in the editor', async () => {
+    store = createAppStore({
+      ...fileApi,
+      readPlugins: async () => [
+        {
+          manifest: {
+            pluginId: 'example',
+            name: 'Example',
+            version: '1.0.0',
+            languageIds: ['example'],
+            fileExtensions: ['.example'],
+            entryPoint: 'plugin.js',
+          },
+          source: `
+            export function tokenize() { return []; }
+            export function validate() { throw new Error('Invalid plugin result'); }
+          `,
+        },
+      ],
+    });
+    await openAndValidate('test.example', 'sample');
 
     const notification = container.querySelector('.alert');
     expect(notification?.textContent).toContain(
@@ -125,28 +143,10 @@ test('a plugin failure shows a dismissible notification in the editor', async ()
     );
     await act(() => notification!.querySelector('button')!.click());
     expect(container.querySelector('.alert')).toBeNull();
-  } finally {
-    vi.useRealTimers();
-  }
-});
+  });
 
-test('validation errors are underlined until the code is fixed', async () => {
-  await store.dispatch(reloadPlugins()).unwrap();
-  await renderApp();
-
-  vi.useFakeTimers();
-  try {
-    await act(() => {
-      store.dispatch(
-        fileOpened({
-          filePath: '/test.js',
-          fileName: 'test.js',
-          encoding: 'utf-8',
-          text: 'varr x = 1',
-        }),
-      );
-      vi.advanceTimersByTime(300);
-    });
+  test('validation errors are underlined until the code is fixed', async () => {
+    await openAndValidate('test.js', 'varr x = 1');
 
     const underlined = container.querySelectorAll('.decoration-wavy');
     expect([...underlined].map((span) => span.textContent)).toEqual(['varr']);
@@ -155,43 +155,22 @@ test('validation errors are underlined until the code is fixed', async () => {
     );
 
     const { documentId } = store.getState().editor.documents[0];
-    await act(() => {
-      store.dispatch(documentEdited({ documentId, text: 'var x = 1' }));
-      vi.advanceTimersByTime(300);
-    });
+    await andValidate(() =>
+      store.dispatch(documentEdited({ documentId, text: 'var x = 1' })),
+    );
 
     expect(container.querySelector('.decoration-wavy')).toBeNull();
     expect(container.querySelector('footer')?.textContent).toContain(
       'Syntax errors: 0',
     );
-  } finally {
-    vi.useRealTimers();
-  }
-});
+  });
 
-test('files without a language plugin have no error counters', async () => {
-  await store.dispatch(reloadPlugins()).unwrap();
-  await renderApp();
-
-  vi.useFakeTimers();
-  try {
-    await act(() => {
-      store.dispatch(
-        fileOpened({
-          filePath: '/notes.txt',
-          fileName: 'notes.txt',
-          encoding: 'utf-8',
-          text: 'varr x = 1',
-        }),
-      );
-      vi.advanceTimersByTime(300);
-    });
+  test('files without a language plugin have no error counters', async () => {
+    await openAndValidate('notes.txt', 'varr x = 1');
 
     expect(container.querySelector('textarea')).not.toBeNull();
     expect(container.querySelector('footer')).toBeNull();
-  } finally {
-    vi.useRealTimers();
-  }
+  });
 });
 
 function openDocuments() {
