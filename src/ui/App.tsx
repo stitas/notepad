@@ -1,11 +1,14 @@
 import { Fragment } from 'react';
 import { Group, Panel, Separator } from 'react-resizable-panels';
 import EditorPane from './components/EditorPane';
+import MarkdownPreviewPanel from './components/MarkdownPreviewPanel';
 import { useEditorSession } from './hooks/useEditorSession';
 
 export default function App() {
   const {
     documents,
+    previewDocumentIds,
+    togglePreview,
     activeDocument,
     setActiveDocument,
     editDocument,
@@ -45,6 +48,25 @@ export default function App() {
                     onClose={() => closeDocument(id)}
                   />
                 </Panel>
+
+                {previewDocumentIds.includes(id) && (
+                  <>
+                    <Separator className="w-1 bg-base-300 transition-colors hover:bg-primary" />
+
+                    <Panel
+                      id={`${id}-preview`}
+                      minSize="200px"
+                      className="flex min-h-0 flex-col"
+                    >
+                      <MarkdownPreviewPanel
+                        fileName={doc.fileName}
+                        text={doc.textBuffer.getText()}
+                        onSelect={() => setActiveDocument(id)}
+                        onClose={() => togglePreview(id)}
+                      />
+                    </Panel>
+                  </>
+                )}
               </Fragment>
             );
           })}

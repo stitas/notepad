@@ -49,7 +49,27 @@ export const createMenu = (window: BrowserWindow) => {
         },
       ],
     },
-    { role: 'viewMenu' },
+    {
+      label: 'View',
+      submenu: [
+        {
+          label: 'Markdown preview',
+          accelerator: getAccelerator('togglePreview'),
+          click: () => send('togglePreview'),
+        },
+        { type: 'separator' },
+        // The rest is what Electron's own `viewMenu` role contains.
+        { role: 'reload' },
+        { role: 'forceReload' },
+        { role: 'toggleDevTools' },
+        { type: 'separator' },
+        { role: 'resetZoom' },
+        { role: 'zoomIn' },
+        { role: 'zoomOut' },
+        { type: 'separator' },
+        { role: 'togglefullscreen' },
+      ],
+    },
   ]);
   Menu.setApplicationMenu(menu);
 };

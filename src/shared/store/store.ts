@@ -6,6 +6,7 @@ import { TextBuffer } from '../models/TextBuffer';
 import { UndoManager } from '../models/UndoManager';
 import editorReducer from './editor/editorSlice';
 import { registerPlugins } from './plugins';
+import previewReducer from './preview/previewSlice';
 
 /**
  * Creates the Redux store. `fileApi` is passed to thunks as their extra
@@ -14,7 +15,7 @@ import { registerPlugins } from './plugins';
  */
 export function createAppStore(fileApi: FileApi) {
   const store = configureStore({
-    reducer: { editor: editorReducer },
+    reducer: { editor: editorReducer, preview: previewReducer },
     middleware: (getDefaultMiddleware) =>
       getDefaultMiddleware({
         thunk: { extraArgument: fileApi },
