@@ -19,7 +19,14 @@ beforeEach(() => {
 function open(fileName: string): string {
   const filePath = `/${fileName}`;
   store.dispatch(
-    fileOpened({ filePath, fileName, encoding: 'utf-8', text: '# Title' }),
+    fileOpened({
+      filePath,
+      fileName,
+      encoding: 'utf-8',
+      lineEnding: 'lf',
+      hasBom: false,
+      text: '# Title',
+    }),
   );
   return store.getState().editor.activeDocumentId!;
 }

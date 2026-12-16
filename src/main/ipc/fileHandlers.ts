@@ -27,13 +27,13 @@ const readOpenedFile = async (
   fileService: FileService,
   filePath: string,
 ): Promise<OpenedFilePayload> => {
-  const text = await fileService.read(filePath);
+  const file = await fileService.read(filePath);
   allowPath(filePath);
   return {
     filePath,
     fileName: path.basename(filePath),
     encoding: 'utf-8',
-    text,
+    ...file,
   };
 };
 

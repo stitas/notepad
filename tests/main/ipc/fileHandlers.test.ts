@@ -78,6 +78,8 @@ test('opening a file returns its text and allows saving to it', async () => {
       fileName: 'opened.txt',
       encoding: 'utf-8',
       text: 'from disk',
+      lineEnding: 'lf',
+      hasBom: false,
     },
   });
 
