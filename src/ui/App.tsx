@@ -1,4 +1,4 @@
-import { Fragment, useRef } from 'react';
+import { Fragment, useRef, useState } from 'react';
 import { Group, Panel, Separator } from 'react-resizable-panels';
 import {
   selectValidationNotification,
@@ -7,11 +7,13 @@ import {
 import EditorPane from './components/EditorPane';
 import MarkdownPreviewPanel from './components/MarkdownPreviewPanel';
 import PluginDialog from './components/PluginDialog';
+import SettingsDialog from './components/SettingsDialog';
 import { useAppDispatch, useAppSelector } from './hooks/store';
 import { useEditorSession } from './hooks/useEditorSession';
 
 export default function App() {
   const pluginDialog = useRef<HTMLDialogElement>(null);
+  const [settingsOpen, setSettingsOpen] = useState(false);
   const dispatch = useAppDispatch();
   const validationNotification = useAppSelector(selectValidationNotification);
   const {
@@ -24,11 +26,18 @@ export default function App() {
     saveDocument,
     moveDocument,
     closeDocument,
-  } = useEditorSession(() => pluginDialog.current?.showModal());
+  } = useEditorSession(
+    () => pluginDialog.current?.showModal(),
+    () => setSettingsOpen(true),
+  );
 
   return (
     <main className="flex h-screen flex-col overflow-hidden bg-base-100 text-base-content">
       <PluginDialog ref={pluginDialog} />
+      <SettingsDialog
+        open={settingsOpen}
+        onClose={() => setSettingsOpen(false)}
+      />
       {validationNotification && (
         <div className="alert alert-warning shrink-0">
           <p className="min-w-0 wrap-anywhere">{validationNotification}</p>

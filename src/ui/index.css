@@ -7,8 +7,8 @@
 }
 
 @utility font-inherit-mono {
-  font-family: monospace;
-  font-size: inherit;
+  font-family: var(--editor-font-family, monospace);
+  font-size: var(--editor-font-size, inherit);
   line-height: inherit;
 }
 

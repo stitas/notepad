@@ -35,7 +35,10 @@ const runFileAction = (action: { unwrap(): Promise<boolean> }) =>
     return false;
   });
 
-export function useEditorSession(openPluginManager: () => void) {
+export function useEditorSession(
+  openPluginManager: () => void,
+  openSettings: () => void,
+) {
   const dispatch = useAppDispatch();
   const store = useAppStore();
   const documents = useAppSelector(selectDocuments);
@@ -92,6 +95,9 @@ export function useEditorSession(openPluginManager: () => void) {
           break;
         case 'openPluginManager':
           openPluginManager();
+          break;
+        case 'settings':
+          openSettings();
           break;
         default: {
           // Fails to compile when a MenuCommand has no case above.

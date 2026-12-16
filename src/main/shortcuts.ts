@@ -16,6 +16,7 @@ const shortcuts = {
   togglePreview: { key: 'V', modifier: 'CmdOrCtrl', shift: true },
   undo: { key: 'Z', modifier: 'CmdOrCtrl', shift: false },
   redo: { key: isMac ? 'Z' : 'Y', modifier: 'CmdOrCtrl', shift: isMac },
+  settings: { key: ',', modifier: 'CmdOrCtrl', shift: false },
 } satisfies Partial<Record<MenuCommand, Shortcut>>;
 
 type ShortcutCommand = keyof typeof shortcuts;

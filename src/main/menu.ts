@@ -79,6 +79,10 @@ export const createMenu = (window: BrowserWindow) => {
         },
       ],
     },
+    {
+      label: 'Settings',
+      click: () => send('settings'),
+    },
   ]);
   Menu.setApplicationMenu(menu);
 };
