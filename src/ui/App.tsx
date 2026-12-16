@@ -11,6 +11,7 @@ import PluginDialog from './components/PluginDialog';
 import SettingsDialog from './components/SettingsDialog';
 import { useAppDispatch, useAppSelector } from './hooks/store';
 import { useEditorSession } from './hooks/useEditorSession';
+import { useSettings } from './settings/SettingsContext';
 
 const countErrors = (
   errors: DiagnosticError[],
@@ -22,6 +23,7 @@ export default function App() {
   const [settingsOpen, setSettingsOpen] = useState(false);
   const dispatch = useAppDispatch();
   const validationNotification = useAppSelector(selectValidationNotification);
+  const { validationEnabled } = useSettings().settings;
   const {
     documents,
     previewDocumentIds,
@@ -114,7 +116,7 @@ export default function App() {
           <p className="opacity-60">Open a file with File → Open file...</p>
         </div>
       )}
-      {activeDocument && (
+      {activeDocument && validationEnabled && (
         <footer className="flex shrink-0 gap-4 border-t border-base-300 px-3 py-1 text-sm">
           <span>
             Syntax errors: {countErrors(activeDocument.errors, 'syntax')}

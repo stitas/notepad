@@ -96,6 +96,16 @@ export default function SettingsForm() {
         onValidChange={(n) => void save('tabSize', n)}
       />
 
+      <label className="flex items-center justify-between gap-4">
+        <span>Validation</span>
+        <input
+          type="checkbox"
+          className="toggle toggle-sm"
+          checked={settings.validationEnabled}
+          onChange={(e) => void save('validationEnabled', e.target.checked)}
+        />
+      </label>
+
       <ElementColors />
 
       {error && <p className="text-sm text-error">{error}</p>}

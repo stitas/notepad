@@ -126,6 +126,8 @@ function columnAt(
   return lineText.length;
 }
 
+const NO_ERRORS: DiagnosticError[] = [];
+
 type Hover = { error: DiagnosticError; left: number; top: number };
 
 export default function Editor({ doc, isActive, onChange }: EditorProps) {
@@ -133,9 +135,11 @@ export default function Editor({ doc, isActive, onChange }: EditorProps) {
   // One character of the editor font, to map the mouse to a column.
   const measureRef = useRef<HTMLSpanElement>(null);
   const [hover, setHover] = useState<Hover | null>(null);
-  const { tabSize } = useSettings().settings;
+  const { tabSize, validationEnabled } = useSettings().settings;
   const text = doc.textBuffer.getText();
-  const { tokens, errors } = doc;
+  const { tokens } = doc;
+  // Validation still runs when it is off; its errors are just not shown.
+  const errors = validationEnabled ? doc.errors : NO_ERRORS;
   const highlightedText = useMemo(
     () =>
       tokens.length || errors.length

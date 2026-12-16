@@ -12,6 +12,8 @@ export type Settings = {
   fontSize: number;
   fontFamily: string;
   tabSize: number;
+  /** Underline errors and count them in the footer. */
+  validationEnabled: boolean;
   customColors: TokenColors;
   /** Folder the open dialog starts in. Empty means "no folder yet". */
   lastOpenDir: string;
@@ -24,6 +26,7 @@ export const DEFAULT_SETTINGS: Settings = {
   fontSize: 14,
   fontFamily: 'monospace',
   tabSize: 4,
+  validationEnabled: true,
   customColors: {},
   lastOpenDir: '',
 };
@@ -62,6 +65,8 @@ const validators: {
       ? value.trim()
       : undefined,
   tabSize: (value) => intInRange(value, TAB_SIZE_MIN, TAB_SIZE_MAX),
+  validationEnabled: (value) =>
+    typeof value === 'boolean' ? value : undefined,
   customColors: (value) => {
     if (!isObject(value)) return undefined;
     // Keep only known token types with a valid hex color; drop the rest.

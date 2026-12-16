@@ -18,6 +18,7 @@ test('keeps valid fields and replaces invalid ones with defaults', () => {
     fontSize: 0,
     fontFamily: 'Consolas',
     tabSize: '4',
+    validationEnabled: false,
     customColors: { string: '#ff0000', key: 'red', unknownType: '#000' },
     lastOpenDir: 'C:/notes',
   });
@@ -27,6 +28,7 @@ test('keeps valid fields and replaces invalid ones with defaults', () => {
     fontSize: DEFAULT_SETTINGS.fontSize,
     fontFamily: 'Consolas',
     tabSize: DEFAULT_SETTINGS.tabSize,
+    validationEnabled: false,
     customColors: { string: '#ff0000' },
     lastOpenDir: 'C:/notes',
   });
