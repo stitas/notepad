@@ -1,7 +1,7 @@
 import { immerable } from 'immer';
 import type { DiagnosticError } from './DiagnosticError';
 import { findEditRange } from './EditCommand';
-import { remapTokens } from './remapTokens';
+import { remapRanges } from './remapRanges';
 import type { Token } from './Token';
 import { TextBuffer } from './TextBuffer';
 import { UndoManager } from './UndoManager';
@@ -75,14 +75,20 @@ export class EditorDocument {
     if (previousText === updatedText) return;
 
     const shouldRecord = operation === 'edit';
-    const shouldRemap = this.tokens.length > 0;
+    const shouldRemap = this.tokens.length > 0 || this.errors.length > 0;
     if (shouldRecord || shouldRemap) {
       const range = findEditRange(previousText, updatedText);
       if (shouldRecord)
         this.undoManager.record(previousText, updatedText, range);
       if (shouldRemap) {
-        this.tokens = remapTokens(
+        this.tokens = remapRanges(
           this.tokens,
+          previousText,
+          updatedText,
+          range,
+        );
+        this.errors = remapRanges(
+          this.errors,
           previousText,
           updatedText,
           range,
