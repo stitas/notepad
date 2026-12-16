@@ -186,6 +186,60 @@ test('a long single-line document stays fast', () => {
   expect(performance.now() - start).toBeLessThan(2500);
 });
 
-test('validate returns no errors yet', () => {
-  expect(new JsonPlugin().validate('{')).toEqual([]);
+const validate = (text: string) => new JsonPlugin().validate(text);
+
+const punctuation = (
+  line: number,
+  startCol: number,
+  endCol: number,
+  message: string,
+  suggestion: string,
+) => ({
+  line,
+  startCol,
+  endCol,
+  message,
+  suggestion,
+  severity: 'error',
+  errorType: 'punctuation',
+});
+
+test('valid JSON has no errors', () => {
+  expect(validate('{"a": [1, true, null], "b": {"c": "d"}}')).toEqual([]);
+  expect(validate('')).toEqual([]);
+});
+
+test('a missing comma underlines the value before it', () => {
+  expect(validate('{"a": 1 "b": 2}')).toEqual([
+    punctuation(0, 6, 7, "Missing ','", "Add ','"),
+  ]);
+  // On the line that is missing the comma, not the next one.
+  expect(validate('{\n  "a": 1\n  "b": 2\n}')).toEqual([
+    punctuation(1, 7, 8, "Missing ','", "Add ','"),
+  ]);
+});
+
+test('a trailing comma underlines the comma', () => {
+  expect(validate('{"a": 1,}')).toEqual([
+    punctuation(0, 7, 8, "Unexpected ','", "Remove ','"),
+  ]);
+  expect(validate('[1,]')).toEqual([
+    punctuation(0, 2, 3, "Unexpected ','", "Remove ','"),
+  ]);
+});
+
+test('an unclosed bracket underlines the opening one', () => {
+  expect(validate('{"a": 1')).toEqual([
+    punctuation(0, 0, 1, "Unclosed '{'", "Add '}'"),
+  ]);
+  expect(validate('{\n  "a": [1, 2')).toEqual([
+    punctuation(0, 0, 1, "Unclosed '{'", "Add '}'"),
+    punctuation(1, 7, 8, "Unclosed '['", "Add ']'"),
+  ]);
+});
+
+test('reports other errors once per line', () => {
+  expect(validate('{ @#% "a": 1 }')).toEqual([
+    punctuation(0, 2, 5, 'Unexpected input', ''),
+  ]);
 });

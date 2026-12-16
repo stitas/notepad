@@ -102,6 +102,55 @@ test('unclosed strings, comments, templates and regexes do not throw or hang', (
   expect(performance.now() - start).toBeLessThan(1000);
 });
 
-test('validate returns no errors', () => {
-  expect(new JsPlugin().validate('function (')).toEqual([]);
+const validate = (text: string) => new JsPlugin().validate(text);
+
+test('valid code has no errors', () => {
+  expect(validate('const add = (a, b) => a + b;\nadd(1, 2);')).toEqual([]);
+});
+
+test('a misspelled keyword suggests the closest one', () => {
+  expect(validate('varr x = 1')).toEqual([
+    {
+      line: 0,
+      startCol: 0,
+      endCol: 4,
+      message: "Unknown keyword 'varr'",
+      suggestion: "Did you mean 'var'?",
+      severity: 'error',
+      errorType: 'syntax',
+    },
+  ]);
+  // One error for the line, though Lezer finds two.
+  expect(validate('functoin add(a, b) {}')).toMatchObject([
+    { line: 0, startCol: 0, endCol: 8, suggestion: "Did you mean 'function'?" },
+  ]);
+  expect(validate('x = 1\nconts y = 2')).toMatchObject([
+    { line: 1, startCol: 0, endCol: 5, suggestion: "Did you mean 'const'?" },
+  ]);
+});
+
+test('a word far from any keyword gets no suggestion', () => {
+  expect(validate('banana x = 1')).toMatchObject([
+    {
+      message: "Unexpected word 'banana'",
+      suggestion: '',
+      errorType: 'syntax',
+    },
+  ]);
+  // One letter is not a typo of `do`.
+  expect(validate('x y')).toMatchObject([{ suggestion: '' }]);
+});
+
+test('other errors are punctuation errors', () => {
+  expect(validate('let x = (1;')).toEqual([
+    {
+      line: 0,
+      startCol: 9,
+      endCol: 10,
+      message: 'Unexpected token',
+      suggestion: '',
+      severity: 'error',
+      errorType: 'punctuation',
+    },
+  ]);
 });

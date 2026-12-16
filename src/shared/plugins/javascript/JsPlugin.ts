@@ -8,6 +8,8 @@ import {
   type TokenTypeMap,
   type TokenTypeResolver,
 } from '../lezerTokenizer';
+import { errorRange, firstErrorPerLine } from '../lezerValidator';
+import { indexLines } from '../positions';
 import manifest from './manifest.json';
 
 // In @lezer/javascript each keyword is a node named after itself.
@@ -125,6 +127,79 @@ const TOKEN_TYPES: TokenTypeMap = {
   PrivatePropertyDefinition: propertyDefinition,
 };
 
+// Words that start a statement, for suggesting a fix to a misspelled one.
+// Not KEYWORDS: that list has node names and contextual words like `of`.
+const STATEMENT_KEYWORDS = [
+  'var',
+  'let',
+  'const',
+  'function',
+  'class',
+  'return',
+  'if',
+  'else',
+  'for',
+  'while',
+  'do',
+  'switch',
+  'case',
+  'break',
+  'continue',
+  'try',
+  'catch',
+  'finally',
+  'throw',
+  'new',
+  'import',
+  'export',
+  'async',
+  'await',
+  'typeof',
+  'delete',
+];
+
+// Edits (insert, delete, replace a character) to turn `a` into `b`.
+const levenshtein = (a: string, b: string): number => {
+  let previous = Array.from({ length: b.length + 1 }, (_, j) => j);
+  for (let i = 1; i <= a.length; i++) {
+    const current = [i];
+    for (let j = 1; j <= b.length; j++) {
+      const cost = a[i - 1] === b[j - 1] ? 0 : 1;
+      current[j] = Math.min(
+        previous[j] + 1,
+        current[j - 1] + 1,
+        previous[j - 1] + cost,
+      );
+    }
+    previous = current;
+  }
+  return previous[b.length];
+};
+
+// The keyword `word` is most likely a typo of. At most 2 edits, and fewer
+// than the word's length, so `x` is not taken for `do`.
+const closestKeyword = (word: string): string | undefined => {
+  let best: string | undefined;
+  let bestDistance = Math.min(2, word.length - 1);
+  for (const keyword of STATEMENT_KEYWORDS) {
+    const distance = levenshtein(word, keyword);
+    if (distance <= bestDistance && (!best || distance < bestDistance)) {
+      best = keyword;
+      bestDistance = distance;
+    }
+  }
+  return best;
+};
+
+// The name before an error, if it is a whole statement like `varr` in
+// `varr x = 1`: Lezer reads `varr` as a statement and puts the error after it.
+const loneName = (error: SyntaxNode): SyntaxNode | undefined => {
+  const name = error.prevSibling;
+  if (error.parent?.name !== 'ExpressionStatement') return undefined;
+  if (name?.name !== 'VariableName' || name.prevSibling) return undefined;
+  return name;
+};
+
 // Bundled plugin that colors .js, .mjs and .cjs files (spec NP-03, NP-04).
 export class JsPlugin implements LanguagePlugin {
   getManifest(): PluginManifest {
@@ -135,8 +210,41 @@ export class JsPlugin implements LanguagePlugin {
     return tokenizeWithLezer(parser, TOKEN_TYPES, text);
   }
 
-  // Validation is not part of #15.
-  validate(_text: string): DiagnosticError[] {
-    return [];
+  // Reports the first syntax or punctuation error of each line (spec NP-05).
+  validate(text: string): DiagnosticError[] {
+    const tree = parser.parse(text);
+    const index = indexLines(text);
+    const errors: DiagnosticError[] = [];
+
+    tree.iterate({
+      enter: ({ node }) => {
+        if (!node.type.isError) return;
+        const name = loneName(node);
+        if (!name) {
+          errors.push({
+            ...errorRange(tree, text, index, node.from, node.to),
+            message: 'Unexpected token',
+            suggestion: '',
+            severity: 'error',
+            errorType: 'punctuation',
+          });
+          return;
+        }
+        // Error recovery may leave the space after the name in its node.
+        const word = text.slice(name.from, name.to).trimEnd();
+        const keyword = closestKeyword(word);
+        errors.push({
+          ...errorRange(tree, text, index, name.from, name.from + word.length),
+          message: keyword
+            ? `Unknown keyword '${word}'`
+            : `Unexpected word '${word}'`,
+          suggestion: keyword ? `Did you mean '${keyword}'?` : '',
+          severity: 'error',
+          errorType: 'syntax',
+        });
+      },
+    });
+
+    return firstErrorPerLine(errors);
   }
 }
