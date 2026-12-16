@@ -1,5 +1,5 @@
 /** Commands from the File menu. */
-type FileCommand = 'open' | 'save' | 'saveAs';
+type FileCommand = 'new' | 'open' | 'save' | 'saveAs';
 
 /** Commands from the Edit menu. */
 type EditCommand = 'undo' | 'redo';

@@ -3,6 +3,7 @@ import type { FileError } from '../../shared/ipc/files';
 import type { MenuCommand } from '../../shared/ipc/menu';
 import {
   activeDocumentChanged,
+  documentCreated,
   documentEdited,
   documentUndo,
   documentRedo,
@@ -46,6 +47,7 @@ export function useEditorSession(
   const previewDocumentIds = useAppSelector(selectPreviewDocumentIds);
 
   // Files
+  const create = () => dispatch(documentCreated());
   const open = () => runFileAction(dispatch(openDocument()));
   const save = (documentId: string) =>
     runFileAction(dispatch(saveDocument(documentId)));
@@ -75,6 +77,9 @@ export function useEditorSession(
   useEffect(() => {
     return window.api.onMenuCommand((command: MenuCommand) => {
       switch (command) {
+        case 'new':
+          create();
+          break;
         case 'open':
           void open();
           break;

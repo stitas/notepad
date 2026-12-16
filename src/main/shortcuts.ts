@@ -10,6 +10,7 @@ type Shortcut = {
 const isMac = process.platform === 'darwin';
 
 const shortcuts = {
+  new: { key: 'N', modifier: 'CmdOrCtrl', shift: false },
   open: { key: 'O', modifier: 'CmdOrCtrl', shift: false },
   save: { key: 'S', modifier: 'CmdOrCtrl', shift: false },
   saveAs: { key: 'S', modifier: 'CmdOrCtrl', shift: true },

@@ -10,6 +10,7 @@ import {
   documentClosed,
   documentEdited,
   fileOpened,
+  selectActiveDocument,
 } from '../../../src/shared/store/editor/editorSlice';
 import { createAppStore, type AppStore } from '../../../src/shared/store/store';
 import App from '../../../src/ui/App';
@@ -143,4 +144,16 @@ test('clicking a preview makes its document active', async () => {
   });
 
   expect(store.getState().editor.activeDocumentId).toBe(first);
+});
+
+test('the new command adds an empty document and moves the cursor to it', async () => {
+  await open('notes.md', '# Title');
+
+  await act(() => sendMenuCommand('new'));
+
+  const textareas = container.querySelectorAll('textarea');
+  expect(textareas).toHaveLength(2);
+  expect(textareas[1].value).toBe('');
+  expect(document.activeElement).toBe(textareas[1]);
+  expect(selectActiveDocument(store.getState())?.fileName).toBe('Untitled');
 });

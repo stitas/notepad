@@ -9,6 +9,7 @@ import editorReducer, {
   documentRedo,
   documentMoved,
   documentClosed,
+  documentCreated,
   fileOpened,
   selectActiveDocument,
   selectDocuments,
@@ -52,6 +53,40 @@ test('reopening a file activates its existing document without losing unsaved ed
     isDirty: true,
     revision: 1,
   });
+});
+
+test('a new document is empty, clean, active and has no path', () => {
+  const store = createAppStore(createFakeFileApi());
+  store.dispatch(fileOpened(firstFile));
+
+  store.dispatch(documentCreated());
+
+  const state = store.getState();
+  const document = selectActiveDocument(state);
+  expect(selectDocuments(state)).toHaveLength(2);
+  expect(document).toBe(selectDocuments(state)[1]);
+  expect(document).toMatchObject({
+    filePath: null,
+    fileName: 'Untitled',
+    languageId: 'plaintext',
+    isDirty: false,
+  });
+  expect(document?.textBuffer.getText()).toBe('');
+});
+
+test('new documents take the first untitled name that is free', () => {
+  const store = createAppStore(createFakeFileApi());
+  const names = () =>
+    selectDocuments(store.getState()).map((doc) => doc.fileName);
+  store.dispatch(documentCreated());
+  store.dispatch(documentCreated());
+  store.dispatch(documentCreated());
+  expect(names()).toEqual(['Untitled', 'Untitled 2', 'Untitled 3']);
+
+  const second = selectDocuments(store.getState())[1];
+  store.dispatch(documentClosed(second.documentId));
+  store.dispatch(documentCreated());
+  expect(names()).toEqual(['Untitled', 'Untitled 3', 'Untitled 2']);
 });
 
 test('editing changes only the requested document and preserves previous snapshots', () => {

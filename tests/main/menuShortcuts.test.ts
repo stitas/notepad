@@ -65,6 +65,7 @@ describe.each(['darwin', 'win32', 'linux'])('%s shortcuts', (platform) => {
           .map((item) => [item.label, item.accelerator]),
       ),
     ).toEqual({
+      'New file': 'CmdOrCtrl+N',
       'Open file...': 'CmdOrCtrl+O',
       Save: 'CmdOrCtrl+S',
       'Save as...': 'CmdOrCtrl+Shift+S',
@@ -87,6 +88,7 @@ describe.each(['darwin', 'win32', 'linux'])('%s shortcuts', (platform) => {
   });
 
   test.each([
+    { name: 'new', input: { key: 'n' }, command: 'new' },
     { name: 'open', input: { key: 'o' }, command: 'open' },
     { name: 'save', input: { key: 's' }, command: 'save' },
     {
