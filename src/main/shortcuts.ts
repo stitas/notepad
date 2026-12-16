@@ -13,6 +13,7 @@ const shortcuts = {
   open: { key: 'O', modifier: 'CmdOrCtrl', shift: false },
   save: { key: 'S', modifier: 'CmdOrCtrl', shift: false },
   saveAs: { key: 'S', modifier: 'CmdOrCtrl', shift: true },
+  togglePreview: { key: 'V', modifier: 'CmdOrCtrl', shift: true },
   undo: { key: 'Z', modifier: 'CmdOrCtrl', shift: false },
   redo: { key: isMac ? 'Z' : 'Y', modifier: 'CmdOrCtrl', shift: isMac },
 } satisfies Partial<Record<MenuCommand, Shortcut>>;

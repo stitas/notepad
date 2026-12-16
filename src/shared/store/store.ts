@@ -10,6 +10,7 @@ import editorReducer from './editor/editorSlice';
 import { registerValidationListener } from './editor/registerValidationListener';
 import { createPluginRuntime } from './pluginThunks';
 import pluginsReducer from './plugins/pluginsSlice';
+import previewReducer from './preview/previewSlice';
 
 type AppApi = FileApi & Partial<Pick<PluginApi, 'readPlugins'>>;
 type ThunkExtra = {
@@ -26,7 +27,11 @@ export function createAppStore(api: AppApi) {
   const plugins = createPluginRuntime(api);
   const extraArgument: ThunkExtra = { api, plugins };
   const store = configureStore({
-    reducer: { editor: editorReducer, plugins: pluginsReducer },
+    reducer: {
+      editor: editorReducer,
+      plugins: pluginsReducer,
+      preview: previewReducer,
+    },
     middleware: (getDefaultMiddleware) =>
       getDefaultMiddleware({
         thunk: { extraArgument },

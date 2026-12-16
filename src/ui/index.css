@@ -1,4 +1,5 @@
 @import 'tailwindcss';
+@plugin "@tailwindcss/typography";
 @plugin "daisyui" {
   themes:
     light --default,
@@ -9,4 +10,19 @@
   font-family: monospace;
   font-size: inherit;
   line-height: inherit;
+}
+
+/* `prose` overrides the align attribute that Markdown tables use. */
+.prose :is(th, td)[align='center'] {
+  text-align: center;
+}
+
+.prose :is(th, td)[align='right'] {
+  text-align: right;
+}
+
+/* `prose` adds quote marks that are not in the document. */
+.prose blockquote p::before,
+.prose blockquote p::after {
+  content: none;
 }

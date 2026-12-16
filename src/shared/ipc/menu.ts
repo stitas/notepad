@@ -7,7 +7,14 @@ type EditCommand = 'undo' | 'redo';
 /** Commands from the Plugin menu. */
 type PluginCommand = 'openPluginManager';
 
+/** Commands from the View menu. */
+export type ViewCommand = 'togglePreview';
+
 /**
  * Commands the native menu sends to the UI. The UI decides what to do.
  */
-export type MenuCommand = FileCommand | EditCommand | PluginCommand;
+export type MenuCommand =
+  | FileCommand
+  | EditCommand
+  | PluginCommand
+  | ViewCommand;
