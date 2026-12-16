@@ -8,7 +8,7 @@ import {
   type TokenTypeMap,
   type TokenTypeResolver,
 } from '../lezerTokenizer';
-import { errorRange, firstErrorPerLine } from '../lezerValidator';
+import { closestWord, errorRange, firstErrorPerLine } from '../validation';
 import { indexLines } from '../positions';
 import manifest from './manifest.json';
 
@@ -158,39 +158,6 @@ const STATEMENT_KEYWORDS = [
   'delete',
 ];
 
-// Edits (insert, delete, replace a character) to turn `a` into `b`.
-const levenshtein = (a: string, b: string): number => {
-  let previous = Array.from({ length: b.length + 1 }, (_, j) => j);
-  for (let i = 1; i <= a.length; i++) {
-    const current = [i];
-    for (let j = 1; j <= b.length; j++) {
-      const cost = a[i - 1] === b[j - 1] ? 0 : 1;
-      current[j] = Math.min(
-        previous[j] + 1,
-        current[j - 1] + 1,
-        previous[j - 1] + cost,
-      );
-    }
-    previous = current;
-  }
-  return previous[b.length];
-};
-
-// The keyword `word` is most likely a typo of. At most 2 edits, and fewer
-// than the word's length, so `x` is not taken for `do`.
-const closestKeyword = (word: string): string | undefined => {
-  let best: string | undefined;
-  let bestDistance = Math.min(2, word.length - 1);
-  for (const keyword of STATEMENT_KEYWORDS) {
-    const distance = levenshtein(word, keyword);
-    if (distance <= bestDistance && (!best || distance < bestDistance)) {
-      best = keyword;
-      bestDistance = distance;
-    }
-  }
-  return best;
-};
-
 // The name before an error, if it is a whole statement like `varr` in
 // `varr x = 1`: Lezer reads `varr` as a statement and puts the error after it.
 const loneName = (error: SyntaxNode): SyntaxNode | undefined => {
@@ -222,7 +189,7 @@ export class JsPlugin implements LanguagePlugin {
         const name = loneName(node);
         if (!name) {
           errors.push({
-            ...errorRange(tree, text, index, node.from, node.to),
+            ...errorRange(text, index, node.from, node.to),
             message: 'Unexpected token',
             suggestion: '',
             severity: 'error',
@@ -232,9 +199,9 @@ export class JsPlugin implements LanguagePlugin {
         }
         // Error recovery may leave the space after the name in its node.
         const word = text.slice(name.from, name.to).trimEnd();
-        const keyword = closestKeyword(word);
+        const keyword = closestWord(word, STATEMENT_KEYWORDS);
         errors.push({
-          ...errorRange(tree, text, index, name.from, name.from + word.length),
+          ...errorRange(text, index, name.from, name.from + word.length),
           message: keyword
             ? `Unknown keyword '${word}'`
             : `Unexpected word '${word}'`,

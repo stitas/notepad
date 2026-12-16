@@ -1,10 +1,10 @@
-import type { SyntaxNode } from '@lezer/common';
 import { parser } from '@lezer/json';
+import { ParseErrorCode, printParseErrorCode, visit } from 'jsonc-parser';
 import type { DiagnosticError } from '../../models/DiagnosticError';
 import type { Token } from '../../models/Token';
 import type { LanguagePlugin, PluginManifest } from '../LanguagePlugin';
 import { tokenizeWithLezer, type TokenTypeMap } from '../lezerTokenizer';
-import { errorRange, firstErrorPerLine } from '../lezerValidator';
+import { closestWord, errorRange, firstErrorPerLine } from '../validation';
 import { indexLines } from '../positions';
 import manifest from './manifest.json';
 
@@ -24,31 +24,78 @@ const TOKEN_TYPES: TokenTypeMap = {
   ',': 'punctuation',
 };
 
-const CLOSING: Record<string, string> = { Object: '}', Array: ']' };
+type Problem = Pick<DiagnosticError, 'message' | 'suggestion' | 'errorType'>;
 
-// What an error node most likely means, from the nodes around it.
-const describeError = (
-  node: SyntaxNode,
-): { message: string; suggestion: string } => {
-  const prev = node.prevSibling?.name;
-  const next = node.nextSibling?.name;
-  if (node.from === node.to) {
-    if (prev === ',') {
-      return { message: "Unexpected ','", suggestion: "Remove ','" };
+const punctuation = (message: string, suggestion: string): Problem => ({
+  message,
+  suggestion,
+  errorType: 'punctuation',
+});
+
+const syntax = (message: string, suggestion = ''): Problem => ({
+  message,
+  suggestion,
+  errorType: 'syntax',
+});
+
+// Errors about a missing token, which jsonc-parser reports at the token after
+// the gap. They are underlined before the gap instead.
+const MISSING = new Set<ParseErrorCode>([
+  ParseErrorCode.CommaExpected,
+  ParseErrorCode.ColonExpected,
+]);
+
+// `CloseBraceExpected` becomes "Close brace expected".
+const readable = (code: ParseErrorCode): string => {
+  const words = printParseErrorCode(code).replace(/([a-z])([A-Z])/g, '$1 $2');
+  return words.charAt(0) + words.slice(1).toLowerCase();
+};
+
+const nextNonSpace = (text: string, offset: number): string | undefined =>
+  text.slice(offset).match(/\S/)?.[0];
+
+const previousNonSpace = (text: string, offset: number): string | undefined =>
+  text.slice(0, offset).match(/\S(?=\s*$)/)?.[0];
+
+// A readable message for a jsonc-parser error at `text[offset, offset + length)`.
+const describe = (
+  code: ParseErrorCode,
+  text: string,
+  offset: number,
+  length: number,
+): Problem => {
+  switch (code) {
+    case ParseErrorCode.CommaExpected:
+      return punctuation("Missing ','", "Add ','");
+    case ParseErrorCode.ColonExpected:
+      return punctuation("Missing ':'", "Add ':'");
+    case ParseErrorCode.CloseBraceExpected:
+      return punctuation("Unclosed '{'", "Add '}'");
+    case ParseErrorCode.CloseBracketExpected:
+      return punctuation("Unclosed '['", "Add ']'");
+    case ParseErrorCode.PropertyNameExpected:
+    case ParseErrorCode.ValueExpected:
+      return previousNonSpace(text, offset) === ',' &&
+        '}]'.includes(nextNonSpace(text, offset) ?? '}')
+        ? punctuation("Unexpected ','", "Remove the trailing ','")
+        : punctuation('Missing value', '');
+    case ParseErrorCode.InvalidSymbol: {
+      const word = text.slice(offset, offset + length);
+      const value = closestWord(word, ['true', 'false', 'null']);
+      return syntax(
+        `Unknown value '${word}'`,
+        value ? `Did you mean '${value}'?` : '',
+      );
     }
-    if (prev === 'PropertyName') {
-      return { message: "Missing ':'", suggestion: "Add ':'" };
-    }
-    if (
-      prev &&
-      next &&
-      ![',', '{', '[', ':'].includes(prev) &&
-      ![',', '}', ']', ':'].includes(next)
-    ) {
-      return { message: "Missing ','", suggestion: "Add ','" };
-    }
+    case ParseErrorCode.InvalidCommentToken:
+      return syntax('Comments are not allowed in JSON', 'Remove the comment');
+    case ParseErrorCode.UnexpectedEndOfString:
+      return syntax('Unclosed string', "Add '\"'");
+    case ParseErrorCode.EndOfFileExpected:
+      return punctuation('Unexpected text after the end', 'Remove it');
+    default:
+      return syntax(readable(code));
   }
-  return { message: 'Unexpected input', suggestion: '' };
 };
 
 // Bundled plugin that colors .json files (spec NP-03, NP-04).
@@ -61,50 +108,55 @@ export class JsonPlugin implements LanguagePlugin {
     return tokenizeWithLezer(parser, TOKEN_TYPES, text);
   }
 
-  // Reports the first punctuation error of each line (spec NP-05).
+  // Reports the first error of each line (spec NP-05).
   validate(text: string): DiagnosticError[] {
     // A new, empty file is not an error yet.
     if (text.trim() === '') return [];
-    const tree = parser.parse(text);
     const index = indexLines(text);
     const errors: DiagnosticError[] = [];
-    let unclosed = false;
-
-    const report = (
-      from: number,
-      to: number,
-      message: string,
-      suggestion: string,
-    ) => {
-      errors.push({
-        ...errorRange(tree, text, index, from, to),
-        message,
-        suggestion,
-        severity: 'error',
-        errorType: 'punctuation',
-      });
+    // Offsets of the open brackets. jsonc-parser reports a missing `}` or
+    // `]` just after it ends the object or array, so the last one ended is
+    // the unclosed one.
+    const open: number[] = [];
+    let lastEnded = 0;
+    const end = () => {
+      lastEnded = open.pop() ?? 0;
     };
 
-    tree.iterate({
-      enter: ({ node }) => {
-        const closing = CLOSING[node.name];
-        if (closing && node.lastChild?.name !== closing) {
-          const open = node.name === 'Object' ? '{' : '[';
-          report(
-            node.from,
-            node.from + 1,
-            `Unclosed '${open}'`,
-            `Add '${closing}'`,
-          );
-          unclosed = true;
-        }
-        if (!node.type.isError) return;
-        // An unclosed bracket also leaves errors at the end of the text.
-        if (unclosed && node.from === text.length) return;
-        const { message, suggestion } = describeError(node);
-        report(node.from, node.to, message, suggestion);
+    visit(
+      text,
+      {
+        onObjectBegin: (offset) => void open.push(offset),
+        onArrayBegin: (offset) => void open.push(offset),
+        onObjectEnd: end,
+        onArrayEnd: end,
+        onError: (code, offset, length) => {
+          const problem = describe(code, text, offset, length);
+          let from = offset;
+          let to = offset + length;
+          if (
+            code === ParseErrorCode.CloseBraceExpected ||
+            code === ParseErrorCode.CloseBracketExpected
+          ) {
+            // The opening bracket, not the end of the text.
+            from = lastEnded;
+            to = from + 1;
+          } else if (
+            MISSING.has(code) ||
+            problem.message === "Unexpected ','"
+          ) {
+            // An empty range underlines the character before, e.g. the comma.
+            to = from;
+          }
+          errors.push({
+            ...errorRange(text, index, from, to),
+            ...problem,
+            severity: 'error',
+          });
+        },
       },
-    });
+      { disallowComments: true, allowTrailingComma: false },
+    );
 
     return firstErrorPerLine(errors);
   }
