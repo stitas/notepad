@@ -1,4 +1,5 @@
 import { Fragment, useRef, useState } from 'react';
+import type { DiagnosticError } from '../shared/models/DiagnosticError';
 import { Group, Panel, Separator } from 'react-resizable-panels';
 import {
   selectValidationNotification,
@@ -10,6 +11,11 @@ import PluginDialog from './components/PluginDialog';
 import SettingsDialog from './components/SettingsDialog';
 import { useAppDispatch, useAppSelector } from './hooks/store';
 import { useEditorSession } from './hooks/useEditorSession';
+
+const countErrors = (
+  errors: DiagnosticError[],
+  errorType: DiagnosticError['errorType'],
+) => errors.filter((error) => error.errorType === errorType).length;
 
 export default function App() {
   const pluginDialog = useRef<HTMLDialogElement>(null);
@@ -107,6 +113,17 @@ export default function App() {
           <h1 className="text-4xl">Hello notepad</h1>
           <p className="opacity-60">Open a file with File → Open file...</p>
         </div>
+      )}
+      {activeDocument && (
+        <footer className="flex shrink-0 gap-4 border-t border-base-300 px-3 py-1 text-sm">
+          <span>
+            Syntax errors: {countErrors(activeDocument.errors, 'syntax')}
+          </span>
+          <span>
+            Punctuation errors:{' '}
+            {countErrors(activeDocument.errors, 'punctuation')}
+          </span>
+        </footer>
       )}
     </main>
   );
