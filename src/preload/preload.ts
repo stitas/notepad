@@ -2,6 +2,7 @@ import { contextBridge, ipcRenderer, type IpcRendererEvent } from 'electron';
 import { IpcChannels } from '../shared/ipc/channels';
 import type { FileApi } from '../shared/ipc/files';
 import type { MenuCommand } from '../shared/ipc/menu';
+import type { SettingsApi } from '../shared/ipc/settings';
 
 const fileApi: FileApi = {
   openFile: () => ipcRenderer.invoke(IpcChannels.OpenFile),
@@ -13,8 +14,16 @@ const fileApi: FileApi = {
     ipcRenderer.invoke(IpcChannels.ConfirmUnsavedChanges, fileName),
 };
 
+const settingsApi: SettingsApi = {
+  readThemeSettings: () => ipcRenderer.invoke(IpcChannels.ReadThemeSettings),
+  getSettings: () => ipcRenderer.invoke(IpcChannels.GetSettings),
+  updateSetting: (key, value) =>
+    ipcRenderer.invoke(IpcChannels.UpdateSetting, key, value),
+};
+
 const api = {
   ...fileApi,
+  ...settingsApi,
   /** Calls `callback` for each menu click. Returns an unsubscribe function. */
   onMenuCommand: (callback: (command: MenuCommand) => void) => {
     const listener = (_event: IpcRendererEvent, command: MenuCommand) =>

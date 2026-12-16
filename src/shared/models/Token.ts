@@ -5,5 +5,4 @@ export type Token = {
   startCol: number;
   endCol: number;
   tokenType: TokenType;
-  colorCode: string;
 };

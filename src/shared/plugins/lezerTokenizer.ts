@@ -41,8 +41,7 @@ export const tokenizeWithLezer = (
 
   const push = (tokenType: TokenType, from: number, to: number) => {
     for (const range of splitByLine(index, from, to)) {
-      // colorCode stays empty: ThemeColorMapper (#17) picks the color.
-      tokens.push({ ...range, tokenType, colorCode: '' });
+      tokens.push({ ...range, tokenType });
     }
   };
 

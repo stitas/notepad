@@ -1,5 +1,7 @@
 import { immerable } from 'immer';
 import type { DiagnosticError } from './DiagnosticError';
+import { findEditRange } from './EditCommand';
+import { remapTokens } from './remapTokens';
 import type { Token } from './Token';
 import { TextBuffer } from './TextBuffer';
 import { UndoManager } from './UndoManager';
@@ -26,8 +28,8 @@ export class EditorDocument {
   isDirty = false;
   revision = 0;
   lastSavedRevision = 0;
-  readonly errors: DiagnosticError[] = [];
-  readonly tokens: Token[] = [];
+  errors: DiagnosticError[] = [];
+  tokens: Token[] = [];
   readonly textBuffer: TextBuffer;
   readonly undoManager = new UndoManager();
 
@@ -41,20 +43,19 @@ export class EditorDocument {
   }
 
   edit(text: string): void {
-    if (this.textBuffer.getText() === text) return;
-
-    this.undoManager.record(this.textBuffer.getText(), text);
-    this.updateText(text);
+    this.updateText(this.textBuffer.getText(), text, 'edit');
   }
 
   undo(): void {
-    const text = this.undoManager.undo(this.textBuffer.getText());
-    if (text !== undefined) this.updateText(text, false);
+    const previousText = this.textBuffer.getText();
+    const text = this.undoManager.undo(previousText);
+    if (text !== undefined) this.updateText(previousText, text, 'undo');
   }
 
   redo(): void {
-    const text = this.undoManager.redo(this.textBuffer.getText());
-    if (text !== undefined) this.updateText(text);
+    const previousText = this.textBuffer.getText();
+    const text = this.undoManager.redo(previousText);
+    if (text !== undefined) this.updateText(previousText, text, 'redo');
   }
 
   markSaved(savedRevision: number, filePath?: string, fileName?: string): void {
@@ -64,10 +65,33 @@ export class EditorDocument {
     if (savedRevision === this.revision) this.isDirty = false;
   }
 
-  private updateText(text: string, incrementRevision: boolean = true): void {
+  private updateText(
+    previousText: string,
+    text: string,
+    operation: 'edit' | 'undo' | 'redo',
+  ): void {
+    if (previousText === text) return;
     this.textBuffer.setText(text);
-    if (incrementRevision) this.revision++;
-    else this.revision--;
+    const updatedText = this.textBuffer.getText();
+    if (previousText === updatedText) return;
+
+    const shouldRecord = operation === 'edit';
+    const shouldRemap = this.tokens.length > 0;
+    if (shouldRecord || shouldRemap) {
+      const range = findEditRange(previousText, updatedText);
+      if (shouldRecord)
+        this.undoManager.record(previousText, updatedText, range);
+      if (shouldRemap) {
+        this.tokens = remapTokens(
+          this.tokens,
+          previousText,
+          updatedText,
+          range,
+        );
+      }
+    }
+
+    this.revision += operation === 'undo' ? -1 : 1;
     this.isDirty = this.revision !== this.lastSavedRevision;
   }
 }

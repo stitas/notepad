@@ -1,7 +1,5 @@
 import type { LanguagePlugin } from './LanguagePlugin';
 
-export const PLAINTEXT_LANGUAGE_ID = 'plaintext';
-
 const normalizeExtension = (extension: string) => {
   const lower = extension.trim().toLowerCase();
   return lower.startsWith('.') ? lower : `.${lower}`;
@@ -26,19 +24,14 @@ export class PluginManager {
     }
   }
 
-  // Returns the enabled plugin for `extension`, or undefined if there is none.
-  getPluginForExtension(extension: string): LanguagePlugin | undefined {
+  getPluginForFile(fileName: string): LanguagePlugin | undefined {
+    const dot = fileName.lastIndexOf('.');
+    if (dot <= 0) return undefined;
+    const extension = fileName.slice(dot);
+
     const pluginId = this.extensionIndex.get(normalizeExtension(extension));
     if (pluginId === undefined || this.disabled.has(pluginId)) return undefined;
     return this.loaded.get(pluginId);
-  }
-
-  getLanguageIdForFile(fileName: string): string {
-    const dot = fileName.lastIndexOf('.');
-    if (dot <= 0) return PLAINTEXT_LANGUAGE_ID;
-
-    const plugin = this.getPluginForExtension(fileName.slice(dot));
-    return plugin?.getManifest().languageIds[0] ?? PLAINTEXT_LANGUAGE_ID;
   }
 
   list(): LanguagePlugin[] {
