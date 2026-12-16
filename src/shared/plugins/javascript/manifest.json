@@ -1,0 +1,8 @@
+{
+  "pluginId": "javascript",
+  "name": "JavaScript",
+  "version": "1.0.0",
+  "languageIds": ["javascript"],
+  "fileExtensions": [".js", ".mjs", ".cjs"],
+  "entryPoint": "JsPlugin.ts"
+}

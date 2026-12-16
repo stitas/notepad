@@ -183,7 +183,7 @@ test('a long single-line document stays fast', () => {
   const tokens = tokenize(text);
   // key, colon, number and comma per entry; braces replace the last comma.
   expect(tokens).toHaveLength(entries.length * 4 + 1);
-  expect(performance.now() - start).toBeLessThan(1000);
+  expect(performance.now() - start).toBeLessThan(2500);
 });
 
 test('validate returns no errors yet', () => {

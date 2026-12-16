@@ -1,6 +1,7 @@
 import { createAsyncThunk } from '@reduxjs/toolkit';
 import type { PluginApi, PluginScript } from '../ipc/plugins';
 import type { LanguagePlugin } from '../plugins/LanguagePlugin';
+import { JsPlugin } from '../plugins/javascript/JsPlugin';
 import { JsonPlugin } from '../plugins/json/JsonPlugin';
 import { MarkdownPlugin } from '../plugins/markdown/MarkdownPlugin';
 import { PluginManager } from '../plugins/PluginManager';
@@ -40,7 +41,7 @@ export function createPluginRuntime(
   const manager = new PluginManager();
 
   async function loadPlugins(onReloaded: () => void) {
-    const bundled = [new JsonPlugin(), new MarkdownPlugin()];
+    const bundled = [new JsonPlugin(), new MarkdownPlugin(), new JsPlugin()];
     let scripts: PluginScript[];
     try {
       scripts = (await pluginApi.readPlugins?.()) ?? [];
