@@ -61,7 +61,7 @@ afterEach(() => {
 test('renders nothing when closed', () => {
   renderDialog(false);
 
-  expect(container.querySelector('[role="dialog"]')).toBeNull();
+  expect(container.querySelector('.modal-open')).toBeNull();
 });
 
 test('saves a valid font size', () => {
@@ -79,7 +79,7 @@ test('rejects font size 0 and does not save it', () => {
   changeValue(input, '0');
 
   expect(updateSetting).not.toHaveBeenCalled();
-  expect(input.getAttribute('aria-invalid')).toBe('true');
+  expect(input.classList.contains('input-error')).toBe(true);
 });
 
 test('changes the theme', () => {
@@ -97,10 +97,7 @@ test('Elements shows a color picker per token type', () => {
   )!;
 
   act(() => elementsButton.click());
-  changeValue(
-    container.querySelector<HTMLInputElement>('[aria-label="string color"]')!,
-    '#ff0000',
-  );
+  changeValue(getByLabel<HTMLInputElement>('string'), '#ff0000');
 
   expect(updateSetting).toHaveBeenCalledWith('customColors', {
     string: '#ff0000',
@@ -112,7 +109,7 @@ test('Escape closes the dialog', () => {
 
   act(() => {
     container
-      .querySelector('[role="dialog"]')!
+      .querySelector('.modal-open')!
       .dispatchEvent(
         new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }),
       );

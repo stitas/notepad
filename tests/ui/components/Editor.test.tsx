@@ -229,11 +229,11 @@ test('the menu open command opens a file through the file API, and subscriptions
 
 test('the Settings menu opens the settings dialog', async () => {
   await renderApp();
-  expect(container.querySelector('[role="dialog"]')).toBeNull();
+  expect(container.querySelector('.modal-open')).toBeNull();
 
   await sendMenuCommand('settings');
 
-  expect(container.querySelector('[role="dialog"]')).not.toBeNull();
+  expect(container.querySelector('.modal-open')).not.toBeNull();
 });
 
 test('menu save commands act on the document that is active at that moment', async () => {
