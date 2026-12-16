@@ -3,6 +3,9 @@
 
 export type LineEnding = 'lf' | 'crlf';
 
+/** UTF-8 byte order mark, as decoded text. */
+export const BOM = '\uFEFF';
+
 /** File data sent from the main process to the UI. */
 export type OpenedFilePayload = {
   filePath: string;

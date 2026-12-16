@@ -1,5 +1,9 @@
 import { readFile, writeFile } from 'node:fs/promises';
-import type { FileErrorCode, LineEnding } from '../../shared/ipc/files';
+import {
+  BOM,
+  type FileErrorCode,
+  type LineEnding,
+} from '../../shared/ipc/files';
 
 /** A file operation failed; `code` says why. */
 export class FileServiceError extends Error {
@@ -26,8 +30,6 @@ const toFileServiceError = (error: unknown, filePath: string) => {
   const reason = error instanceof Error ? error.message : String(error);
   return new FileServiceError(code, `${filePath}: ${reason}`);
 };
-
-const BOM = '﻿';
 
 /** A file's text, with the BOM removed, and the format to save it back in. */
 export type TextFile = {

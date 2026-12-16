@@ -1,5 +1,5 @@
 import { immerable } from 'immer';
-import type { LineEnding } from '../ipc/files';
+import { BOM, type LineEnding } from '../ipc/files';
 import type { DiagnosticError } from './DiagnosticError';
 import { findEditRange } from './EditCommand';
 import { remapRanges } from './remapRanges';
@@ -51,7 +51,7 @@ export class EditorDocument {
   /** The text as it goes to disk, with the file's line endings and BOM. */
   getFileText(): string {
     const lineBreak = this.lineEnding === 'crlf' ? '\r\n' : '\n';
-    const bom = this.hasBom ? '﻿' : '';
+    const bom = this.hasBom ? BOM : '';
     return bom + this.textBuffer.getText(lineBreak);
   }
 
