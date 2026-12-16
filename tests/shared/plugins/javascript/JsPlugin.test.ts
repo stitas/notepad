@@ -5,7 +5,7 @@ import { PluginManager } from '../../../../src/shared/plugins/PluginManager';
 test('registers for .js, .mjs and .cjs files', () => {
   const manager = new PluginManager();
   const js = new JsPlugin();
-  manager.registerPlugin(js);
+  manager.replaceAll([js]);
 
   expect(manager.list()).toEqual([js]);
   expect(js.getManifest().fileExtensions).toEqual(['.js', '.mjs', '.cjs']);

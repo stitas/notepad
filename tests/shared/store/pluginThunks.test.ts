@@ -52,7 +52,7 @@ test('reload publishes bundled and third-party plugins together and updates open
   expect(readPlugins).toHaveBeenCalledOnce();
   expect(
     selectPlugins(store.getState()).map(({ manifest }) => manifest.pluginId),
-  ).toEqual(['json', 'markdown', 'example']);
+  ).toEqual(['json', 'markdown', 'javascript', 'example']);
   vi.runAllTimers();
   expect(selectActiveDocument(store.getState())?.tokens).toEqual([token]);
 
@@ -103,7 +103,7 @@ test('reload skips a plugin that times out and loads the next plugin', async () 
   );
   expect(
     selectPlugins(store.getState()).map(({ manifest }) => manifest.pluginId),
-  ).toEqual(['json', 'markdown', 'ready']);
+  ).toEqual(['json', 'markdown', 'javascript', 'ready']);
 });
 
 test('a failed startup scan still loads the bundled plugins', async () => {
@@ -116,5 +116,5 @@ test('a failed startup scan still loads the bundled plugins', async () => {
   });
   expect(
     selectPlugins(store.getState()).map(({ manifest }) => manifest.pluginId),
-  ).toEqual(['json', 'markdown']);
+  ).toEqual(['json', 'markdown', 'javascript']);
 });
