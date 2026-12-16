@@ -130,6 +130,39 @@ test('a plugin failure shows a dismissible notification in the editor', async ()
   }
 });
 
+test('validation errors are underlined until the code is fixed', async () => {
+  await store.dispatch(reloadPlugins()).unwrap();
+  await renderApp();
+
+  vi.useFakeTimers();
+  try {
+    await act(() => {
+      store.dispatch(
+        fileOpened({
+          filePath: '/test.js',
+          fileName: 'test.js',
+          encoding: 'utf-8',
+          text: 'varr x = 1',
+        }),
+      );
+      vi.advanceTimersByTime(300);
+    });
+
+    const underlined = container.querySelectorAll('.decoration-wavy');
+    expect([...underlined].map((span) => span.textContent)).toEqual(['varr']);
+
+    const { documentId } = store.getState().editor.documents[0];
+    await act(() => {
+      store.dispatch(documentEdited({ documentId, text: 'var x = 1' }));
+      vi.advanceTimersByTime(300);
+    });
+
+    expect(container.querySelector('.decoration-wavy')).toBeNull();
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
 function openDocuments() {
   store.dispatch(
     fileOpened({
