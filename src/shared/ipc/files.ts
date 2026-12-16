@@ -1,12 +1,17 @@
 // Types for the file API the preload script exposes on `window.api`.
 // Everything here crosses the IPC boundary, so it must stay plain data.
 
+export type LineEnding = 'lf' | 'crlf';
+
 /** File data sent from the main process to the UI. */
 export type OpenedFilePayload = {
   filePath: string;
   fileName: string;
   encoding: string;
   text: string;
+  /** Missing means `lf` with no BOM, like a new file. */
+  lineEnding?: LineEnding;
+  hasBom?: boolean;
 };
 
 /** A file written by Save As. */
