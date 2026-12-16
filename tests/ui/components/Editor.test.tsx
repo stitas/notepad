@@ -386,6 +386,40 @@ test('repeated undo after a line deletion does not alternate between deleting an
   expect(store.getState().editor.documents[0].revision).toBe(1);
 });
 
+test('undo and redo select the text they changed', async () => {
+  store.dispatch(
+    fileOpened({
+      filePath: '/caret.txt',
+      fileName: 'caret.txt',
+      encoding: 'utf-8',
+      text: 'first\nthird',
+    }),
+  );
+  await renderApp();
+  const textarea = container.querySelector('textarea')!;
+
+  await act(() => {
+    const setValue = Object.getOwnPropertyDescriptor(
+      HTMLTextAreaElement.prototype,
+      'value',
+    )!.set!;
+    setValue.call(textarea, 'first\nsecond\nthird');
+    textarea.setSelectionRange(13, 13);
+    textarea.dispatchEvent(new InputEvent('input', { bubbles: true }));
+  });
+  expect(textarea.selectionStart).toBe(13);
+
+  await sendMenuCommand('undo');
+  expect(textarea.value).toBe('first\nthird');
+  expect(textarea.selectionStart).toBe(6);
+  expect(textarea.selectionEnd).toBe(6);
+
+  await sendMenuCommand('redo');
+  expect(textarea.value).toBe('first\nsecond\nthird');
+  expect(textarea.selectionStart).toBe(6);
+  expect(textarea.selectionEnd).toBe(13);
+});
+
 test('failed file actions show the error message', async () => {
   const alert = vi.fn();
   vi.stubGlobal('alert', alert);
