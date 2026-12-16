@@ -61,7 +61,7 @@ const openAndSave = async (filePath: string) => {
 
 test('saving an unedited file keeps its CRLF line endings and BOM', async () => {
   const filePath = path.join(dir, 'windows.txt');
-  const original = Buffer.from('﻿first\r\nsecond\r\n', 'utf-8');
+  const original = Buffer.from('\uFEFFfirst\r\nsecond\r\n', 'utf-8');
   await writeFile(filePath, original);
 
   await openAndSave(filePath);

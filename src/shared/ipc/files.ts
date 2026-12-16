@@ -12,9 +12,8 @@ export type OpenedFilePayload = {
   fileName: string;
   encoding: string;
   text: string;
-  /** Missing means `lf` with no BOM, like a new file. */
-  lineEnding?: LineEnding;
-  hasBom?: boolean;
+  lineEnding: LineEnding;
+  hasBom: boolean;
 };
 
 /** A file written by Save As. */

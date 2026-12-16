@@ -166,5 +166,5 @@ test('file text uses the document line ending and BOM', () => {
       lineEnding: 'crlf',
       hasBom: true,
     }).getFileText(),
-  ).toBe('﻿a\r\nb');
+  ).toBe('\uFEFFa\r\nb');
 });

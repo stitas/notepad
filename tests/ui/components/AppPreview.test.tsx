@@ -70,6 +70,8 @@ async function open(fileName: string, text: string): Promise<string> {
         filePath: `/${fileName}`,
         fileName,
         encoding: 'utf-8',
+        lineEnding: 'lf',
+        hasBom: false,
         text,
       }),
     ),

@@ -109,6 +109,8 @@ describe('validation', () => {
           filePath: `/${fileName}`,
           fileName,
           encoding: 'utf-8',
+          lineEnding: 'lf',
+          hasBom: false,
           text,
         }),
       ),
@@ -179,6 +181,8 @@ function openDocuments() {
       filePath: '/first.txt',
       fileName: 'first.txt',
       encoding: 'utf-8',
+      lineEnding: 'lf',
+      hasBom: false,
       text: 'first',
     }),
   );
@@ -187,6 +191,8 @@ function openDocuments() {
       filePath: '/second.txt',
       fileName: 'second.txt',
       encoding: 'utf-8',
+      lineEnding: 'lf',
+      hasBom: false,
       text: 'second',
     }),
   );
@@ -249,6 +255,8 @@ test('the menu open command opens a file through the file API, and subscriptions
       filePath: '/opened.txt',
       fileName: 'opened.txt',
       encoding: 'utf-8',
+      lineEnding: 'lf',
+      hasBom: false,
       text: 'opened via IPC',
     },
   });
@@ -354,6 +362,8 @@ test('repeated undo after a line deletion does not alternate between deleting an
       filePath: '/lines.txt',
       fileName: 'lines.txt',
       encoding: 'utf-8',
+      lineEnding: 'lf',
+      hasBom: false,
       text: original,
     }),
   );
@@ -470,6 +480,8 @@ describe('Tab key indentation', () => {
           filePath: '/indent.txt',
           fileName: 'indent.txt',
           encoding: 'utf-8',
+          lineEnding: 'lf',
+          hasBom: false,
           text,
         }),
       );
