@@ -5,7 +5,8 @@ import type {
   MenuItem,
   MenuItemConstructorOptions,
 } from 'electron';
-import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
+import { beforeEach, describe, expect, test, vi } from 'vitest';
+import { createMenu } from '../../src/main/menu';
 import { IpcChannels } from '../../src/shared/ipc/channels';
 
 const menu = vi.hoisted(() => ({
@@ -31,19 +32,12 @@ const keyDown: Input = {
   modifiers: [],
 };
 
-afterEach(() => vi.unstubAllGlobals());
-
-describe.each(['darwin', 'win32', 'linux'])('%s shortcuts', (platform) => {
-  const isMac = platform === 'darwin';
+// Runs against the real platform; CI covers Linux, Windows and macOS.
+describe(`${process.platform} shortcuts`, () => {
+  const isMac = process.platform === 'darwin';
   const primaryModifier = { control: !isMac, meta: isMac };
-  let createMenu: typeof import('../../src/main/menu').createMenu;
 
-  beforeEach(async () => {
-    vi.clearAllMocks();
-    vi.resetModules();
-    vi.stubGlobal('process', { ...process, platform });
-    ({ createMenu } = await import('../../src/main/menu'));
-  });
+  beforeEach(() => vi.clearAllMocks());
 
   function createWebContents() {
     const webContents = Object.assign(new EventEmitter(), { send: vi.fn() });
