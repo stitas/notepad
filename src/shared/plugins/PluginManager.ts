@@ -11,7 +11,7 @@ export class PluginManager {
   private extensionIndex = new Map<string, string>();
   private readonly disabled = new Set<string>();
 
-  registerPlugin(plugin: LanguagePlugin): void {
+  private registerPlugin(plugin: LanguagePlugin): void {
     const manifest = plugin.getManifest();
     if (this.loaded.has(manifest.pluginId)) {
       throw new Error(`Plugin "${manifest.pluginId}" is already registered`);

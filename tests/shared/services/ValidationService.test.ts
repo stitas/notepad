@@ -12,7 +12,7 @@ test('disabling a plugin cancels scheduled highlighting and clears its tokens', 
   vi.useFakeTimers();
   const manager = new PluginManager();
   const json = new JsonPlugin();
-  manager.registerPlugin(json);
+  manager.replaceAll([json]);
   const service = new ValidationService(manager);
   const document = new EditorDocument({
     fileName: 'example.json',
@@ -41,7 +41,7 @@ test.each(['tokenize', 'validate'] as const)(
     vi.spyOn(json, method).mockImplementation(() => {
       throw new Error('Plugin failed');
     });
-    manager.registerPlugin(json);
+    manager.replaceAll([json]);
     const service = new ValidationService(manager);
     const document = new EditorDocument({ fileName: 'example.json' });
     const listener = { onValidated: vi.fn(), onValidationFailed: vi.fn() };
@@ -62,7 +62,7 @@ test.each(['tokenize', 'validate'] as const)(
 test('a bug in onValidated propagates without reporting a plugin failure', () => {
   vi.useFakeTimers();
   const manager = new PluginManager();
-  manager.registerPlugin(new JsonPlugin());
+  manager.replaceAll([new JsonPlugin()]);
   const service = new ValidationService(manager);
   const document = new EditorDocument({ fileName: 'example.json' });
   const error = new Error('Redux failed');
