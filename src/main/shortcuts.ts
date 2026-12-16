@@ -9,16 +9,19 @@ type Shortcut = {
 
 const isMac = process.platform === 'darwin';
 
-const shortcuts: Record<MenuCommand, Shortcut> = {
+const shortcuts = {
   open: { key: 'O', modifier: 'CmdOrCtrl', shift: false },
   save: { key: 'S', modifier: 'CmdOrCtrl', shift: false },
   saveAs: { key: 'S', modifier: 'CmdOrCtrl', shift: true },
+  togglePreview: { key: 'V', modifier: 'CmdOrCtrl', shift: true },
   undo: { key: 'Z', modifier: 'CmdOrCtrl', shift: false },
   redo: { key: isMac ? 'Z' : 'Y', modifier: 'CmdOrCtrl', shift: isMac },
   settings: { key: ',', modifier: 'CmdOrCtrl', shift: false },
-};
+} satisfies Partial<Record<MenuCommand, Shortcut>>;
 
-export const getAccelerator = (command: MenuCommand): string => {
+type ShortcutCommand = keyof typeof shortcuts;
+
+export const getAccelerator = (command: ShortcutCommand): string => {
   const shortcut = shortcuts[command];
   return [
     shortcut.modifier,
@@ -38,7 +41,7 @@ export const resolveShortcut = (input: Input): MenuCommand | undefined => {
     return undefined;
   }
 
-  return (Object.keys(shortcuts) as MenuCommand[]).find((command) => {
+  return (Object.keys(shortcuts) as ShortcutCommand[]).find((command) => {
     const shortcut = shortcuts[command];
     return (
       shortcut.key.toLowerCase() === input.key.toLowerCase() &&

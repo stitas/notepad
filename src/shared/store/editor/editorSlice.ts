@@ -8,11 +8,16 @@ import { handleDocumentSaved } from './handlers/documentSaved';
 import { handleDocumentMove } from './handlers/documentMoved';
 import { handleDocumentClose } from './handlers/documentClosed';
 import { handleDocumentValidated } from './handlers/documentValidated';
+import {
+  handleDocumentValidationFailed,
+  handleValidationNotificationDismissed,
+} from './handlers/documentValidationFailed';
 import { EditorSessionState } from './types';
 
 const initialState: EditorSessionState = {
   documents: [],
   activeDocumentId: null,
+  validationNotification: null,
 };
 
 const editorSlice = createSlice({
@@ -31,11 +36,14 @@ const editorSlice = createSlice({
     documentMoved: handleDocumentMove,
     documentClosed: handleDocumentClose,
     documentValidated: handleDocumentValidated,
+    documentValidationFailed: handleDocumentValidationFailed,
+    validationNotificationDismissed: handleValidationNotificationDismissed,
   },
   selectors: {
     selectDocuments: (state) => state.documents,
     selectActiveDocument: (state) =>
       state.documents.find((doc) => doc.documentId === state.activeDocumentId),
+    selectValidationNotification: (state) => state.validationNotification,
   },
 });
 
@@ -49,6 +57,12 @@ export const {
   documentMoved,
   documentClosed,
   documentValidated,
+  documentValidationFailed,
+  validationNotificationDismissed,
 } = editorSlice.actions;
-export const { selectDocuments, selectActiveDocument } = editorSlice.selectors;
+export const {
+  selectDocuments,
+  selectActiveDocument,
+  selectValidationNotification,
+} = editorSlice.selectors;
 export default editorSlice.reducer;

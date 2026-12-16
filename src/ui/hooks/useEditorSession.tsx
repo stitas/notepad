@@ -17,6 +17,8 @@ import {
   saveDocument,
   saveDocumentAs,
 } from '../../shared/store/fileThunks';
+import { selectPreviewDocumentIds } from '../../shared/store/preview/previewSlice';
+import { togglePreview } from '../../shared/store/previewThunks';
 import { useAppDispatch, useAppSelector, useAppStore } from './store';
 import { MoveDirection } from '../../shared/store/editor/handlers/documentMoved';
 
@@ -33,11 +35,15 @@ const runFileAction = (action: { unwrap(): Promise<boolean> }) =>
     return false;
   });
 
-export function useEditorSession() {
+export function useEditorSession(
+  openPluginManager: () => void,
+  openSettings: () => void,
+) {
   const dispatch = useAppDispatch();
   const store = useAppStore();
   const documents = useAppSelector(selectDocuments);
   const activeDocument = useAppSelector(selectActiveDocument);
+  const previewDocumentIds = useAppSelector(selectPreviewDocumentIds);
 
   // Files
   const open = () => runFileAction(dispatch(openDocument()));
@@ -49,6 +55,10 @@ export function useEditorSession() {
   // Edit
   const undo = (documentId: string) => dispatch(documentUndo(documentId));
   const redo = (documentId: string) => dispatch(documentRedo(documentId));
+
+  // View
+  const toggleDocumentPreview = (documentId: string) =>
+    dispatch(togglePreview(documentId));
 
   // Tabs
   const move = (documentId: string, direction: MoveDirection) =>
@@ -74,14 +84,20 @@ export function useEditorSession() {
         case 'saveAs':
           withActiveDocument(saveAs);
           break;
+        case 'togglePreview':
+          withActiveDocument(toggleDocumentPreview);
+          break;
         case 'undo':
           withActiveDocument(undo);
           break;
         case 'redo':
           withActiveDocument(redo);
           break;
+        case 'openPluginManager':
+          openPluginManager();
+          break;
         case 'settings':
-          // App.tsx opens the settings dialog.
+          openSettings();
           break;
         default: {
           // Fails to compile when a MenuCommand has no case above.
@@ -106,6 +122,8 @@ export function useEditorSession() {
 
   return {
     documents,
+    previewDocumentIds,
+    togglePreview: toggleDocumentPreview,
     activeDocument,
     setActiveDocument: (documentId: string) =>
       dispatch(activeDocumentChanged(documentId)),

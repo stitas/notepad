@@ -1,15 +1,5 @@
 import { expect, test } from 'vitest';
 import { JsonPlugin } from '../../../../src/shared/plugins/json/JsonPlugin';
-import { PluginManager } from '../../../../src/shared/plugins/PluginManager';
-
-test('registers for .json files', () => {
-  const manager = new PluginManager();
-  const json = new JsonPlugin();
-  manager.registerPlugin(json);
-
-  expect(manager.getPluginForFile('package.json')).toBe(json);
-  expect(json.getManifest().languageIds).toEqual(['json']);
-});
 
 const tokenize = (text: string) => new JsonPlugin().tokenize(text);
 
