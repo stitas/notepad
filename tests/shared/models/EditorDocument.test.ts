@@ -86,6 +86,20 @@ test('undo and redo update the text, revision, and dirty flag after saving', () 
   expect(doc.isDirty).toBe(true);
 });
 
+test('undo and redo select the text they changed, and edits clear it', () => {
+  const doc = new EditorDocument({ text: 'first\nthird' });
+  doc.edit('first\nsecond\nthird');
+  expect(doc.selection).toBeNull();
+
+  doc.undo();
+  expect(doc.selection).toEqual({ start: 6, end: 6 });
+  doc.redo();
+  expect(doc.selection).toEqual({ start: 6, end: 13 });
+
+  doc.edit('first\nsecond\nthird!');
+  expect(doc.selection).toBeNull();
+});
+
 test('empty history and unchanged edits do not mark a document dirty', () => {
   const doc = new EditorDocument({ text: 'hello' });
 

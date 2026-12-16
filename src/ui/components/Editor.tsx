@@ -1,4 +1,4 @@
-import { useMemo, useRef } from 'react';
+import { useLayoutEffect, useMemo, useRef } from 'react';
 import type { DiagnosticError } from '../../shared/models/DiagnosticError';
 import type { EditorDocument } from '../../shared/models/EditorDocument';
 import { useSettings } from '../settings/SettingsContext';
@@ -23,7 +23,7 @@ export default function Editor({ doc, isActive, onChange }: EditorProps) {
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const { tabSize, validationEnabled } = useSettings().settings;
   const text = doc.textBuffer.getText();
-  const { tokens } = doc;
+  const { tokens, selection } = doc;
   // Validation still runs when it is off; its errors are just not shown.
   const errors = validationEnabled ? doc.errors : NO_ERRORS;
   const highlightedText = useMemo(
@@ -39,6 +39,13 @@ export default function Editor({ doc, isActive, onChange }: EditorProps) {
     errors,
     tabSize,
   );
+
+  // Undo and redo replace the whole value, which moves the caret to the end,
+  // so select the text they changed instead.
+  useLayoutEffect(() => {
+    if (selection)
+      textareaRef.current?.setSelectionRange(selection.start, selection.end);
+  }, [selection]);
 
   function onKeyDown(e: React.KeyboardEvent<HTMLTextAreaElement>) {
     if (e.key === 'Tab') {

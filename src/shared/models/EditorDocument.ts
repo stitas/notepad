@@ -18,6 +18,8 @@ type EditorDocumentOptions = {
   hasBom?: boolean;
 };
 
+export type TextSelection = { start: number; end: number };
+
 /** One open file. Run mutating methods inside Redux reducers once stored. */
 export class EditorDocument {
   [immerable] = true;
@@ -34,6 +36,8 @@ export class EditorDocument {
   lastSavedRevision = 0;
   errors: DiagnosticError[] = [];
   tokens: Token[] = [];
+  /** The text the last undo or redo changed, for the editor to select. */
+  selection: TextSelection | null = null;
   readonly textBuffer: TextBuffer;
   readonly undoManager = new UndoManager();
 
@@ -88,26 +92,16 @@ export class EditorDocument {
     const updatedText = this.textBuffer.getText();
     if (previousText === updatedText) return;
 
-    const shouldRecord = operation === 'edit';
-    const shouldRemap = this.tokens.length > 0 || this.errors.length > 0;
-    if (shouldRecord || shouldRemap) {
-      const range = findEditRange(previousText, updatedText);
-      if (shouldRecord)
-        this.undoManager.record(previousText, updatedText, range);
-      if (shouldRemap) {
-        this.tokens = remapRanges(
-          this.tokens,
-          previousText,
-          updatedText,
-          range,
-        );
-        this.errors = remapRanges(
-          this.errors,
-          previousText,
-          updatedText,
-          range,
-        );
-      }
+    const range = findEditRange(previousText, updatedText);
+    if (operation === 'edit') {
+      this.undoManager.record(previousText, updatedText, range);
+      this.selection = null;
+    } else {
+      this.selection = { start: range.start, end: range.newEnd };
+    }
+    if (this.tokens.length > 0 || this.errors.length > 0) {
+      this.tokens = remapRanges(this.tokens, previousText, updatedText, range);
+      this.errors = remapRanges(this.errors, previousText, updatedText, range);
     }
 
     this.revision += operation === 'undo' ? -1 : 1;
