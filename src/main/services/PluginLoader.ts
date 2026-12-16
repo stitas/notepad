@@ -66,7 +66,7 @@ async function readPluginFile(
     throw new Error(`${fileName} points outside the plugin folder`);
   if (!(await stat(file)).isFile())
     throw new Error(`${fileName} must be a file`);
-  return fileService.read(file);
+  return (await fileService.read(file)).text;
 }
 
 export async function readPlugins(directory: string): Promise<PluginScript[]> {

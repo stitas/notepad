@@ -1,4 +1,5 @@
 import { assert, expect, test, vi } from 'vitest';
+import type { OpenedFilePayload } from '../../../src/shared/ipc/files';
 import { EditorDocument } from '../../../src/shared/models/EditorDocument';
 import { TextBuffer } from '../../../src/shared/models/TextBuffer';
 import editorReducer, {
@@ -17,10 +18,12 @@ import editorReducer, {
 import { createAppStore } from '../../../src/shared/store/store';
 import { createFakeFileApi } from '../../helpers/fakeFileApi';
 
-const firstFile = {
+const firstFile: OpenedFilePayload = {
   filePath: '/first/notes.txt',
   fileName: 'notes.txt',
   encoding: 'utf-8',
+  lineEnding: 'lf',
+  hasBom: false,
   text: 'first',
 };
 const secondFile = {

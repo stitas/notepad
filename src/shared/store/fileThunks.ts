@@ -57,10 +57,7 @@ export const saveDocumentAs = createFileThunk(
     if (!document) return rejectWithValue(missingDocument(documentId));
     const { revision, fileName } = document;
 
-    const result = await fileApi.saveFileAs(
-      document.textBuffer.getText(),
-      fileName,
-    );
+    const result = await fileApi.saveFileAs(document.getFileText(), fileName);
     if (!result.ok) return rejectWithValue(result.error);
     if (!result.value) return false;
 
@@ -85,10 +82,7 @@ export const saveDocument = createFileThunk(
       return rejectWithValue(errorOf(saved));
     }
 
-    const result = await fileApi.saveFile(
-      filePath,
-      document.textBuffer.getText(),
-    );
+    const result = await fileApi.saveFile(filePath, document.getFileText());
     if (!result.ok) return rejectWithValue(result.error);
 
     dispatch(documentSaved({ documentId, revision }));

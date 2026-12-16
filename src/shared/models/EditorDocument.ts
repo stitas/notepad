@@ -1,4 +1,5 @@
 import { immerable } from 'immer';
+import { BOM, type LineEnding } from '../ipc/files';
 import type { DiagnosticError } from './DiagnosticError';
 import { findEditRange } from './EditCommand';
 import { remapRanges } from './remapRanges';
@@ -13,6 +14,8 @@ type EditorDocumentOptions = {
   languageId?: string;
   encoding?: string;
   text?: string;
+  lineEnding?: LineEnding;
+  hasBom?: boolean;
 };
 
 export type TextSelection = { start: number; end: number };
@@ -26,6 +29,8 @@ export class EditorDocument {
   fileName: string;
   languageId: string;
   readonly encoding: string;
+  readonly lineEnding: LineEnding;
+  readonly hasBom: boolean;
   isDirty = false;
   revision = 0;
   lastSavedRevision = 0;
@@ -42,7 +47,16 @@ export class EditorDocument {
     this.fileName = options.fileName ?? 'Untitled';
     this.languageId = options.languageId ?? 'plaintext';
     this.encoding = options.encoding ?? 'utf-8';
+    this.lineEnding = options.lineEnding ?? 'lf';
+    this.hasBom = options.hasBom ?? false;
     this.textBuffer = new TextBuffer(options.text);
+  }
+
+  /** The text as it goes to disk, with the file's line endings and BOM. */
+  getFileText(): string {
+    const lineBreak = this.lineEnding === 'crlf' ? '\r\n' : '\n';
+    const bom = this.hasBom ? BOM : '';
+    return bom + this.textBuffer.getText(lineBreak);
   }
 
   edit(text: string): void {

@@ -16,8 +16,8 @@ export class TextBuffer {
     this.lines = text.split(LINE_BREAK);
   }
 
-  getText(): string {
-    return this.lines.join('\n');
+  getText(lineBreak = '\n'): string {
+    return this.lines.join(lineBreak);
   }
 
   getLine(n: number): string {

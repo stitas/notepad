@@ -171,3 +171,14 @@ test('edits move error underlines along with the text', () => {
 
   expect(document.errors).toEqual([{ ...error, startCol: 6, endCol: 10 }]);
 });
+
+test('file text uses the document line ending and BOM', () => {
+  expect(new EditorDocument({ text: 'a\nb' }).getFileText()).toBe('a\nb');
+  expect(
+    new EditorDocument({
+      text: 'a\nb',
+      lineEnding: 'crlf',
+      hasBom: true,
+    }).getFileText(),
+  ).toBe('\uFEFFa\r\nb');
+});

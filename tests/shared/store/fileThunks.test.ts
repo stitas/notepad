@@ -12,14 +12,17 @@ import {
   saveDocument,
   saveDocumentAs,
 } from '../../../src/shared/store/fileThunks';
+import type { OpenedFilePayload } from '../../../src/shared/ipc/files';
 import { createAppStore } from '../../../src/shared/store/store';
 import { EditorDocument } from '../../../src/shared/models/EditorDocument';
 import { createFakeFileApi } from '../../helpers/fakeFileApi';
 
-const openedFile = {
+const openedFile: OpenedFilePayload = {
   filePath: '/notes.txt',
   fileName: 'notes.txt',
   encoding: 'utf-8',
+  lineEnding: 'lf',
+  hasBom: false,
   text: 'hello',
 };
 

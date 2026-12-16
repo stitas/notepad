@@ -41,6 +41,8 @@ test('reload publishes bundled and third-party plugins together and updates open
       filePath: '/test.example',
       fileName: 'test.example',
       encoding: 'utf-8',
+      lineEnding: 'lf',
+      hasBom: false,
       text: 'abc',
     }),
   );
