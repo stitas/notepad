@@ -1,29 +1,22 @@
 import { Fragment, useRef, useState } from 'react';
-import type { DiagnosticError } from '../shared/models/DiagnosticError';
 import { Group, Panel, Separator } from 'react-resizable-panels';
 import {
   selectValidationNotification,
   validationNotificationDismissed,
 } from '../shared/store/editor/editorSlice';
 import EditorPane from './components/EditorPane';
+import ErrorCounters from './components/ErrorCounters';
 import MarkdownPreviewPanel from './components/MarkdownPreviewPanel';
 import PluginDialog from './components/PluginDialog';
 import SettingsDialog from './components/SettingsDialog';
 import { useAppDispatch, useAppSelector } from './hooks/store';
 import { useEditorSession } from './hooks/useEditorSession';
-import { useSettings } from './settings/SettingsContext';
-
-const countErrors = (
-  errors: DiagnosticError[],
-  errorType: DiagnosticError['errorType'],
-) => errors.filter((error) => error.errorType === errorType).length;
 
 export default function App() {
   const pluginDialog = useRef<HTMLDialogElement>(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const dispatch = useAppDispatch();
   const validationNotification = useAppSelector(selectValidationNotification);
-  const { validationEnabled } = useSettings().settings;
   const {
     documents,
     previewDocumentIds,
@@ -116,21 +109,7 @@ export default function App() {
           <p className="opacity-60">Open a file with File → Open file...</p>
         </div>
       )}
-      {/* Only files a plugin validates, e.g. not .txt. The language is
-          known once the file is first validated. */}
-      {activeDocument &&
-        validationEnabled &&
-        activeDocument.languageId !== 'plaintext' && (
-          <footer className="flex shrink-0 gap-4 border-t border-base-300 px-3 py-1 text-sm">
-            <span>
-              Syntax errors: {countErrors(activeDocument.errors, 'syntax')}
-            </span>
-            <span>
-              Punctuation errors:{' '}
-              {countErrors(activeDocument.errors, 'punctuation')}
-            </span>
-          </footer>
-        )}
+      <ErrorCounters doc={activeDocument} />
     </main>
   );
 }
