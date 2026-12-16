@@ -2,6 +2,7 @@ import { app, BrowserWindow } from 'electron';
 import path from 'node:path';
 import started from 'electron-squirrel-startup';
 import { registerFileHandlers } from './ipc/fileHandlers';
+import { registerPluginHandlers } from './ipc/pluginHandlers';
 import { registerSettingsHandlers } from './ipc/settingsHandlers';
 import {
   guardNavigation,
@@ -54,6 +55,7 @@ app.whenReady().then(async () => {
 
   registerFileHandlers(fileService, settingsManager);
   registerSettingsHandlers(settingsManager);
+  registerPluginHandlers();
   registerWindowHandlers();
   createWindow();
 

@@ -14,7 +14,7 @@ import type { AppDispatch, AppState } from './store';
 const createFileThunk = createAsyncThunk.withTypes<{
   state: AppState;
   dispatch: AppDispatch;
-  extra: FileApi;
+  extra: { api: FileApi };
   rejectValue: FileError;
 }>();
 
@@ -36,7 +36,7 @@ const errorOf = (action: {
 /** Shows the open dialog and adds the chosen file as a tab. */
 export const openDocument = createFileThunk(
   'editor/openDocument',
-  async (_: void, { dispatch, extra: fileApi, rejectWithValue }) => {
+  async (_: void, { dispatch, extra: { api: fileApi }, rejectWithValue }) => {
     const result = await fileApi.openFile();
     if (!result.ok) return rejectWithValue(result.error);
     if (!result.value) return false;
@@ -51,7 +51,7 @@ export const saveDocumentAs = createFileThunk(
   'editor/saveDocumentAs',
   async (
     documentId: string,
-    { dispatch, getState, extra: fileApi, rejectWithValue },
+    { dispatch, getState, extra: { api: fileApi }, rejectWithValue },
   ) => {
     const document = findDocument(getState(), documentId);
     if (!document) return rejectWithValue(missingDocument(documentId));
@@ -74,7 +74,7 @@ export const saveDocument = createFileThunk(
   'editor/saveDocument',
   async (
     documentId: string,
-    { dispatch, getState, extra: fileApi, rejectWithValue },
+    { dispatch, getState, extra: { api: fileApi }, rejectWithValue },
   ) => {
     const document = findDocument(getState(), documentId);
     if (!document) return rejectWithValue(missingDocument(documentId));
@@ -104,7 +104,7 @@ export const closeDocument = createFileThunk(
   'editor/closeDocument',
   async (
     documentId: string,
-    { dispatch, getState, extra: fileApi, rejectWithValue },
+    { dispatch, getState, extra: { api: fileApi }, rejectWithValue },
   ) => {
     const document = findDocument(getState(), documentId);
     if (!document) return rejectWithValue(missingDocument(documentId));

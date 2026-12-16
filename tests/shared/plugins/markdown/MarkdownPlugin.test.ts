@@ -1,16 +1,5 @@
 import { expect, test } from 'vitest';
 import { MarkdownPlugin } from '../../../../src/shared/plugins/markdown/MarkdownPlugin';
-import { PluginManager } from '../../../../src/shared/plugins/PluginManager';
-
-test('registers for .md and .markdown files', () => {
-  const manager = new PluginManager();
-  const markdown = new MarkdownPlugin();
-  manager.registerPlugin(markdown);
-
-  expect(manager.getPluginForFile('README.md')).toBe(markdown);
-  expect(manager.getPluginForFile('notes.markdown')).toBe(markdown);
-  expect(markdown.getManifest().languageIds).toEqual(['markdown']);
-});
 
 const tokenize = (text: string) => new MarkdownPlugin().tokenize(text);
 

@@ -70,6 +70,15 @@ export const createMenu = (window: BrowserWindow) => {
         { role: 'togglefullscreen' },
       ],
     },
+    {
+      label: 'Plugins',
+      submenu: [
+        {
+          label: 'Plugin Manager...',
+          click: () => send('openPluginManager'),
+        },
+      ],
+    },
   ]);
   Menu.setApplicationMenu(menu);
 };

@@ -35,7 +35,7 @@ const runFileAction = (action: { unwrap(): Promise<boolean> }) =>
     return false;
   });
 
-export function useEditorSession() {
+export function useEditorSession(openPluginManager: () => void) {
   const dispatch = useAppDispatch();
   const store = useAppStore();
   const documents = useAppSelector(selectDocuments);
@@ -89,6 +89,9 @@ export function useEditorSession() {
           break;
         case 'redo':
           withActiveDocument(redo);
+          break;
+        case 'openPluginManager':
+          openPluginManager();
           break;
         default: {
           // Fails to compile when a MenuCommand has no case above.

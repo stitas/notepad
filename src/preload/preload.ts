@@ -2,6 +2,7 @@ import { contextBridge, ipcRenderer, type IpcRendererEvent } from 'electron';
 import { IpcChannels } from '../shared/ipc/channels';
 import type { FileApi } from '../shared/ipc/files';
 import type { MenuCommand } from '../shared/ipc/menu';
+import type { PluginApi } from '../shared/ipc/plugins';
 import type { SettingsApi } from '../shared/ipc/settings';
 
 const fileApi: FileApi = {
@@ -21,9 +22,15 @@ const settingsApi: SettingsApi = {
     ipcRenderer.invoke(IpcChannels.UpdateSetting, key, value),
 };
 
+const pluginApi: PluginApi = {
+  readPlugins: () => ipcRenderer.invoke(IpcChannels.ReadPlugins),
+  openPluginFolder: () => ipcRenderer.invoke(IpcChannels.OpenPluginFolder),
+};
+
 const api = {
   ...fileApi,
   ...settingsApi,
+  ...pluginApi,
   /** Calls `callback` for each menu click. Returns an unsubscribe function. */
   onMenuCommand: (callback: (command: MenuCommand) => void) => {
     const listener = (_event: IpcRendererEvent, command: MenuCommand) =>
