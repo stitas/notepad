@@ -402,6 +402,8 @@ test('undo and redo select the text they changed', async () => {
       filePath: '/caret.txt',
       fileName: 'caret.txt',
       encoding: 'utf-8',
+      lineEnding: 'lf',
+      hasBom: false,
       text: 'first\nthird',
     }),
   );
