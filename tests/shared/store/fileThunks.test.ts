@@ -1,6 +1,7 @@
 import { expect, test } from 'vitest';
 import {
   documentEdited,
+  documentCreated,
   fileOpened,
   selectActiveDocument,
 } from '../../../src/shared/store/editor/editorSlice';
@@ -38,9 +39,7 @@ const openEditedDocument = (store: ReturnType<typeof setup>['store']) => {
 
 // Adds an untitled document (no file path yet) and returns its id.
 const addUntitledDocument = (store: ReturnType<typeof setup>['store']) => {
-  store.dispatch(
-    fileOpened({ ...openedFile, filePath: null as unknown as string }),
-  );
+  store.dispatch(documentCreated());
   return store.getState().editor.activeDocumentId!;
 };
 
@@ -120,7 +119,7 @@ test('saving an untitled document asks for a path with Save As', async () => {
 
   expect(result).toBe(true);
   expect(fileApi.saveFile).not.toHaveBeenCalled();
-  expect(fileApi.saveFileAs).toHaveBeenCalledWith('draft', 'notes.txt');
+  expect(fileApi.saveFileAs).toHaveBeenCalledWith('draft', 'Untitled');
   expect(selectActiveDocument(store.getState())).toMatchObject({
     filePath: '/draft.txt',
     fileName: 'draft.txt',

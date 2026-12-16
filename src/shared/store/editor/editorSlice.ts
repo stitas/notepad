@@ -1,5 +1,9 @@
 import { createSlice } from '@reduxjs/toolkit';
 import { handleFileOpened, prepareFileOpened } from './handlers/fileOpened';
+import {
+  handleDocumentCreated,
+  prepareDocumentCreated,
+} from './handlers/documentCreated';
 import { handleActiveDocumentChanged } from './handlers/activeDocumentChanged';
 import { handleDocumentEdited } from './handlers/documentEdited';
 import { handleDocumentUndo } from './handlers/documentUndo';
@@ -28,6 +32,10 @@ const editorSlice = createSlice({
       prepare: prepareFileOpened,
       reducer: handleFileOpened,
     },
+    documentCreated: {
+      prepare: prepareDocumentCreated,
+      reducer: handleDocumentCreated,
+    },
     activeDocumentChanged: handleActiveDocumentChanged,
     documentEdited: handleDocumentEdited,
     documentUndo: handleDocumentUndo,
@@ -49,6 +57,7 @@ const editorSlice = createSlice({
 
 export const {
   fileOpened,
+  documentCreated,
   activeDocumentChanged,
   documentEdited,
   documentUndo,

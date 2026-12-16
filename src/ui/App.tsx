@@ -105,7 +105,10 @@ export default function App() {
       ) : (
         <div className="flex flex-1 flex-col items-center justify-center gap-2">
           <h1 className="text-4xl">Hello notepad</h1>
-          <p className="opacity-60">Open a file with File → Open file...</p>
+          <p className="opacity-60">
+            Open a file with File → Open file..., or create one with File → New
+            file
+          </p>
         </div>
       )}
     </main>

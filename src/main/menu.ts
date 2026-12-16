@@ -16,6 +16,11 @@ export const createMenu = (window: BrowserWindow) => {
       label: 'File',
       submenu: [
         {
+          label: 'New file',
+          accelerator: getAccelerator('new'),
+          click: () => send('new'),
+        },
+        {
           label: 'Open file...',
           accelerator: getAccelerator('open'),
           click: () => send('open'),

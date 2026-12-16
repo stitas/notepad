@@ -85,6 +85,8 @@ export default function Editor({ doc, isActive, onChange }: EditorProps) {
         )}
         <textarea
           ref={textareaRef}
+          // A new pane takes the cursor, so typing doesn't go to the old one.
+          autoFocus={isActive}
           style={{ tabSize }}
           className={`relative col-start-2 row-start-1 field-sizing-content min-w-0 resize-none overflow-hidden bg-transparent font-inherit-mono p-0 whitespace-pre caret-base-content selection:bg-primary/35 focus:outline-none ${
             highlightedText
