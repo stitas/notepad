@@ -25,7 +25,7 @@ gh issue develop <issue-number> --name <type>/<issue-number>-<short-description>
 
 ## Commits
 
-Git hooks are installed by `npm install` ([husky](https://typicode.github.io/husky/) and [lint-staged](https://github.com/lint-staged/lint-staged)).
+Git hooks are installed by `npm ci` (or `npm install`) ([husky](https://typicode.github.io/husky/) and [lint-staged](https://github.com/lint-staged/lint-staged)).
 Before each commit they fix lint issues and format the staged files.
 
 Use the format `<type>(#<issue-number>): <description>`:
