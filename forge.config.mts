@@ -2,7 +2,7 @@ import type { ForgeConfig } from '@electron-forge/shared-types';
 import { MakerSquirrel } from '@electron-forge/maker-squirrel';
 import { MakerZIP } from '@electron-forge/maker-zip';
 import { MakerDeb } from '@electron-forge/maker-deb';
-import { MakerRpm } from '@electron-forge/maker-rpm';
+import { MakerRpm, type MakerRpmConfig } from '@electron-forge/maker-rpm';
 import { VitePlugin } from '@electron-forge/plugin-vite';
 import { FusesPlugin } from '@electron-forge/plugin-fuses';
 import { FuseV1Options, FuseVersion } from '@electron/fuses';
@@ -15,7 +15,10 @@ const config: ForgeConfig = {
   makers: [
     new MakerSquirrel({}),
     new MakerZIP({}, ['darwin']),
-    new MakerRpm({}),
+    // Custom spec: rpm >= 4.20 builds in a subdirectory of BUILD, which breaks
+    // the default template's `cp usr/*`. `specTemplate` is passed through to
+    // electron-installer-redhat but missing from the maker's types.
+    new MakerRpm({ specTemplate: 'packaging/rpm.spec.ejs' } as MakerRpmConfig),
     new MakerDeb({}),
   ],
   plugins: [
