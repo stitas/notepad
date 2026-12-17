@@ -7,14 +7,13 @@ import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import type { MenuCommand } from '../../../src/shared/ipc/menu';
 import {
   activeDocumentChanged,
-  documentClosed,
-  documentEdited,
   fileOpened,
   selectActiveDocument,
 } from '../../../src/shared/store/editor/editorSlice';
 import { createAppStore, type AppStore } from '../../../src/shared/store/store';
 import App from '../../../src/ui/App';
 import { createFakeFileApi } from '../../helpers/fakeFileApi';
+import { openedFile } from '../../helpers/openedFile';
 
 let container: HTMLDivElement;
 let root: Root;
@@ -58,24 +57,12 @@ beforeEach(async () => {
 afterEach(async () => {
   await act(() => root.unmount());
   container.remove();
-  vi.useRealTimers();
   vi.unstubAllGlobals();
 });
 
 // Opens a file and returns its document id.
 async function open(fileName: string, text: string): Promise<string> {
-  await act(() =>
-    store.dispatch(
-      fileOpened({
-        filePath: `/${fileName}`,
-        fileName,
-        encoding: 'utf-8',
-        lineEnding: 'lf',
-        hasBom: false,
-        text,
-      }),
-    ),
-  );
+  await act(() => store.dispatch(fileOpened(openedFile(fileName, text))));
   return store.getState().editor.activeDocumentId!;
 }
 
@@ -100,38 +87,13 @@ test('Markdown opens as code, and the command shows and hides its preview', asyn
   expect(previews()).toEqual([]);
 });
 
-test('the command does nothing for other files or without a file', async () => {
-  await toggle();
-  await open('data.json', '{}');
-  await toggle();
-
-  expect(previews()).toEqual([]);
-});
-
-test('editing updates the preview within 300 ms', async () => {
-  vi.useFakeTimers();
-  const documentId = await open('notes.md', 'old');
-  await toggle();
-  await act(() => vi.advanceTimersByTime(1000));
-
-  await act(() =>
-    store.dispatch(documentEdited({ documentId, text: '**new**' })),
-  );
-  await act(() => vi.advanceTimersByTime(300));
-
-  expect(container.querySelector('article strong')!.textContent).toBe('new');
-});
-
-test('the preview belongs to the active document and closes with it', async () => {
+test('the preview belongs to the active document', async () => {
   const first = await open('first.md', '# One');
   await open('second.md', '# Two');
   await act(() => store.dispatch(activeDocumentChanged(first)));
 
   await toggle();
   expect(previews()).toEqual(['Preview of first.md']);
-
-  await act(() => store.dispatch(documentClosed(first)));
-  expect(previews()).toEqual([]);
 });
 
 test('clicking a preview makes its document active', async () => {

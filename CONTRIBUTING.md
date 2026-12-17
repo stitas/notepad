@@ -52,7 +52,8 @@ chore(#23): update electron to v33
 
 CI checks every pull request:
 
-- **CI:** lint, format, typecheck, tests, and that the app packages. Tests and
-  packaging run on both Linux and Windows.
+- **CI:** lint, format, typecheck, tests, and that the app packages. Packaging
+  runs on Linux, Windows and macOS. Windows and macOS run only the tests in
+  `tests/main`, so put tests that may behave differently per OS there.
 - **PR conventions:** checks the branch name and PR title, and links the PR to
   the issue from the branch name so the issue closes on merge.

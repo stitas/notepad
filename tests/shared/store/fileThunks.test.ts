@@ -12,19 +12,12 @@ import {
   saveDocument,
   saveDocumentAs,
 } from '../../../src/shared/store/fileThunks';
-import type { OpenedFilePayload } from '../../../src/shared/ipc/files';
 import { createAppStore } from '../../../src/shared/store/store';
 import { EditorDocument } from '../../../src/shared/models/EditorDocument';
 import { createFakeFileApi } from '../../helpers/fakeFileApi';
+import { openedFile } from '../../helpers/openedFile';
 
-const openedFile: OpenedFilePayload = {
-  filePath: '/notes.txt',
-  fileName: 'notes.txt',
-  encoding: 'utf-8',
-  lineEnding: 'lf',
-  hasBom: false,
-  text: 'hello',
-};
+const notesFile = openedFile('notes.txt', 'hello');
 
 const setup = () => {
   const fileApi = createFakeFileApi();
@@ -32,9 +25,9 @@ const setup = () => {
   return { fileApi, store };
 };
 
-// Opens `openedFile`, edits it once and returns its id.
+// Opens `notesFile`, edits it once and returns its id.
 const openEditedDocument = (store: ReturnType<typeof setup>['store']) => {
-  store.dispatch(fileOpened(openedFile));
+  store.dispatch(fileOpened(notesFile));
   const documentId = store.getState().editor.activeDocumentId!;
   store.dispatch(documentEdited({ documentId, text: 'edited' }));
   return documentId;
@@ -58,7 +51,7 @@ test('cancelling the open dialog adds no document', async () => {
 
 test('opening a file adds it as the active document', async () => {
   const { fileApi, store } = setup();
-  fileApi.openFile.mockResolvedValue({ ok: true, value: openedFile });
+  fileApi.openFile.mockResolvedValue({ ok: true, value: notesFile });
 
   const result = await store.dispatch(openDocument()).unwrap();
 
@@ -207,7 +200,7 @@ test('saving a document that is not open rejects', async () => {
 
 test('closing a clean document closes it without asking', async () => {
   const { fileApi, store } = setup();
-  store.dispatch(fileOpened(openedFile));
+  store.dispatch(fileOpened(notesFile));
   const documentId = store.getState().editor.activeDocumentId!;
 
   const result = await store.dispatch(closeDocument(documentId)).unwrap();
@@ -313,7 +306,7 @@ test('a failed prompt keeps the document open and rejects', async () => {
 // Opens three files, edits the first and the last, and returns their ids.
 const openThreeWithTwoDirty = (store: ReturnType<typeof setup>['store']) => {
   const ids = ['/a.txt', '/b.txt', '/c.txt'].map((filePath) => {
-    store.dispatch(fileOpened({ ...openedFile, filePath }));
+    store.dispatch(fileOpened({ ...notesFile, filePath }));
     return store.getState().editor.activeDocumentId!;
   });
   store.dispatch(documentEdited({ documentId: ids[0], text: 'a edited' }));
@@ -326,7 +319,7 @@ const openIds = (store: ReturnType<typeof setup>['store']) =>
 
 test('closing the window with no unsaved changes asks nothing', async () => {
   const { fileApi, store } = setup();
-  store.dispatch(fileOpened(openedFile));
+  store.dispatch(fileOpened(notesFile));
 
   const result = await store.dispatch(closeDirtyDocuments()).unwrap();
 

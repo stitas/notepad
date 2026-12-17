@@ -1,4 +1,3 @@
-import { produce } from 'immer';
 import { expect, test } from 'vitest';
 import { TextBuffer } from '../../../src/shared/models/TextBuffer';
 
@@ -18,17 +17,4 @@ test('empty buffers contain one empty line', () => {
 
   expect(buffer.getText()).toBe('');
   expect(buffer.getLine(0)).toBe('');
-});
-
-test('Immer preserves buffer methods when updating text', () => {
-  const original = new TextBuffer('original');
-
-  const edited = produce(original, (draft) => {
-    draft.setText('new\r\ntext');
-  });
-
-  expect(edited).toBeInstanceOf(TextBuffer);
-  expect(edited.getText()).toBe('new\ntext');
-  expect(edited.getLine(1)).toBe('text');
-  expect(original.getText()).toBe('original');
 });

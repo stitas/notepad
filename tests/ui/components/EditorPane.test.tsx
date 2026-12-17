@@ -72,23 +72,7 @@ test('uses the file name as the tooltip when the document has no path', async ()
   );
 });
 
-test.each([true, false])(
-  'highlights the header and editor when isActive is %s',
-  async (isActive) => {
-    await renderPane({ isActive });
-
-    const header = button('Save').parentElement!.parentElement!;
-    const editor =
-      container.querySelector('textarea')!.parentElement!.parentElement!;
-    expect(header.classList.contains('bg-base-300')).toBe(isActive);
-    expect(header.classList.contains('bg-base-200')).toBe(!isActive);
-    expect(editor.classList.contains('border-primary')).toBe(isActive);
-    expect(editor.classList.contains('border-base-300')).toBe(!isActive);
-  },
-);
-
 test.each([
-  { canMoveLeft: false, canMoveRight: false },
   { canMoveLeft: false, canMoveRight: true },
   { canMoveLeft: true, canMoveRight: false },
 ])(

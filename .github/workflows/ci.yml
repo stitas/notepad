@@ -21,9 +21,12 @@ jobs:
       matrix:
         os: [ubuntu-latest]
         script: [lint, typecheck, test, package]
-        # include:
-        #   - { os: windows-latest, script: test }
-        #   - { os: windows-latest, script: package }
+        # Other OSes run only the OS-sensitive tests in tests/main.
+        include:
+          - { os: windows-latest, script: test, args: tests/main }
+          - { os: macos-latest, script: test, args: tests/main }
+          - { os: windows-latest, script: package }
+          - { os: macos-latest, script: package }
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v6
@@ -31,4 +34,4 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - run: npm run ${{ matrix.script }}
+      - run: npm run ${{ matrix.script }} -- ${{ matrix.args }}

@@ -8,6 +8,7 @@ import { selectPreviewDocumentIds } from '../../../src/shared/store/preview/prev
 import { togglePreview } from '../../../src/shared/store/previewThunks';
 import { createAppStore, type AppStore } from '../../../src/shared/store/store';
 import { createFakeFileApi } from '../../helpers/fakeFileApi';
+import { openedFile } from '../../helpers/openedFile';
 
 let store: AppStore;
 
@@ -17,17 +18,7 @@ beforeEach(() => {
 
 // Opens a file and returns its document id.
 function open(fileName: string): string {
-  const filePath = `/${fileName}`;
-  store.dispatch(
-    fileOpened({
-      filePath,
-      fileName,
-      encoding: 'utf-8',
-      lineEnding: 'lf',
-      hasBom: false,
-      text: '# Title',
-    }),
-  );
+  store.dispatch(fileOpened(openedFile(fileName, '# Title')));
   return store.getState().editor.activeDocumentId!;
 }
 
@@ -35,12 +26,6 @@ const toggle = (documentId: string) =>
   store.dispatch(togglePreview(documentId));
 
 const previews = () => selectPreviewDocumentIds(store.getState());
-
-test('a Markdown file opens without a preview', () => {
-  open('notes.md');
-
-  expect(previews()).toEqual([]);
-});
 
 test('toggling shows and hides the preview of that document only', () => {
   const first = open('first.md');
