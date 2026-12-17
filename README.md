@@ -42,6 +42,7 @@ npm start          # run the app
 npm test           # run the tests
 npm run typecheck  # check types
 npm run lint       # check lint and formatting; npm run lint:fix fixes them
+npm run make       # build installers into out/make
 ```
 
 ## Settings
@@ -54,3 +55,7 @@ in Electron's per-user [configuration directory](https://www.electronjs.org/docs
 | Linux   | `$XDG_CONFIG_HOME/notepad/settings.json` if set, otherwise `~/.config/notepad/settings.json` |
 | macOS   | `~/Library/Application Support/notepad/settings.json`                                        |
 | Windows | `%APPDATA%\notepad\settings.json`                                                            |
+
+## License
+
+[MIT](LICENSE)

@@ -57,3 +57,18 @@ CI checks every pull request:
   `tests/main`, so put tests that may behave differently per OS there.
 - **PR conventions:** checks the branch name and PR title, and links the PR to
   the issue from the branch name so the issue closes on merge.
+
+## Releases
+
+1. Bump `version` in `package.json` in a PR and merge it.
+2. Tag the merge commit on `master` and push the tag:
+
+   ```
+   git tag v1.2.0
+   git push origin v1.2.0
+   ```
+
+The **Release** workflow then creates a GitHub Release with notes and attaches
+the installers for Linux (`.deb`, `.rpm`), Windows (`Setup.exe`) and macOS
+(`.zip`). The builds are not code-signed, so Windows and macOS warn on first
+start.
