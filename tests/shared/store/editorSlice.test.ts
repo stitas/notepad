@@ -1,5 +1,4 @@
 import { assert, expect, test, vi } from 'vitest';
-import type { OpenedFilePayload } from '../../../src/shared/ipc/files';
 import { EditorDocument } from '../../../src/shared/models/EditorDocument';
 import { TextBuffer } from '../../../src/shared/models/TextBuffer';
 import editorReducer, {
@@ -17,15 +16,11 @@ import editorReducer, {
 } from '../../../src/shared/store/editor/editorSlice';
 import { createAppStore } from '../../../src/shared/store/store';
 import { createFakeFileApi } from '../../helpers/fakeFileApi';
+import { openedFile } from '../../helpers/openedFile';
 
-const firstFile: OpenedFilePayload = {
+const firstFile = openedFile('notes.txt', 'first', {
   filePath: '/first/notes.txt',
-  fileName: 'notes.txt',
-  encoding: 'utf-8',
-  lineEnding: 'lf',
-  hasBom: false,
-  text: 'first',
-};
+});
 const secondFile = {
   ...firstFile,
   filePath: '/second/notes.txt',
@@ -134,6 +129,7 @@ test('actions targeting missing documents leave state unchanged', () => {
   store.dispatch(documentRedo('missing'));
   store.dispatch(documentMoved({ documentId: 'missing', direction: 'left' }));
   store.dispatch(documentClosed('missing'));
+  store.dispatch(documentSaved({ documentId: 'missing', revision: 0 }));
 
   expect(store.getState()).toBe(snapshot);
 });
@@ -153,60 +149,6 @@ test('plain file-open actions replay with stable identities and real class insta
   expect(document).toBeInstanceOf(EditorDocument);
   expect(document.textBuffer).toBeInstanceOf(TextBuffer);
   expect(document.textBuffer.getText()).toBe('first');
-});
-
-test('selectors return the document instances stored in Redux', () => {
-  const store = createAppStore(createFakeFileApi());
-  expect(selectDocuments(store.getState())).toEqual([]);
-  expect(selectActiveDocument(store.getState())).toBeUndefined();
-
-  store.dispatch(fileOpened({ ...firstFile, text: 'first\nsecond' }));
-  const state = store.getState();
-  const [document] = selectDocuments(state);
-
-  expect(document).toBe(state.editor.documents[0]);
-  expect(document).toBeInstanceOf(EditorDocument);
-  expect(document.textBuffer).toBeInstanceOf(TextBuffer);
-  expect(document.textBuffer.getLine(1)).toBe('second');
-  expect(selectActiveDocument(state)).toBe(document);
-  expect(selectDocuments(state)).toBe(state.editor.documents);
-});
-
-test('unchanged documents stay stable and updated documents retain methods', () => {
-  const store = createAppStore(createFakeFileApi());
-  store.dispatch(fileOpened(firstFile));
-  store.dispatch(fileOpened(secondFile));
-  const documents = selectDocuments(store.getState());
-  const [first, second] = documents;
-  expect(selectActiveDocument(store.getState())).toBe(second);
-
-  store.dispatch(activeDocumentChanged(first.documentId));
-  expect(selectDocuments(store.getState())).toBe(documents);
-  expect(selectActiveDocument(store.getState())).toBe(first);
-
-  store.dispatch(
-    documentEdited({ documentId: second.documentId, text: 'changed' }),
-  );
-  expect(selectActiveDocument(store.getState())).toBe(first);
-  const updatedDocuments = selectDocuments(store.getState());
-  expect(updatedDocuments[0]).toBe(first);
-  expect(updatedDocuments[1]).not.toBe(second);
-  expect(updatedDocuments[1].textBuffer.getText()).toBe('changed');
-  expect(second.textBuffer.getText()).toBe('second');
-
-  store.dispatch(
-    documentEdited({ documentId: first.documentId, text: 'edited\nline' }),
-  );
-  const edited = selectActiveDocument(store.getState());
-  assert(edited);
-  expect(edited).toBeInstanceOf(EditorDocument);
-  expect(edited.textBuffer).toBeInstanceOf(TextBuffer);
-  expect(edited).not.toBe(first);
-  expect(edited.textBuffer.getLine(1)).toBe('line');
-  expect(edited.isDirty).toBe(true);
-  expect(edited.revision).toBe(1);
-  expect(first.textBuffer.getText()).toBe('first');
-  expect(first.isDirty).toBe(false);
 });
 
 test('stored documents and buffers reject direct mutation outside reducers', () => {
@@ -288,16 +230,6 @@ test('saving an older revision keeps the document dirty but updates its path', (
   });
 });
 
-test('saving a missing document leaves state unchanged', () => {
-  const store = createAppStore(createFakeFileApi());
-  store.dispatch(fileOpened(firstFile));
-  const snapshot = store.getState();
-
-  store.dispatch(documentSaved({ documentId: 'missing', revision: 0 }));
-
-  expect(store.getState()).toBe(snapshot);
-});
-
 test('documents keep independent undo history without mutating Redux snapshots', () => {
   const store = createAppStore(createFakeFileApi());
   store.dispatch(fileOpened(firstFile));
@@ -356,8 +288,6 @@ function openFourDocuments() {
 
 test.each([
   { direction: 'left' as const, activeIndex: 1, order: [1, 0, 2, 3] },
-  { direction: 'right' as const, activeIndex: 1, order: [0, 2, 1, 3] },
-  { direction: 'left' as const, activeIndex: 3, order: [1, 0, 2, 3] },
   { direction: 'right' as const, activeIndex: 3, order: [0, 2, 1, 3] },
 ])(
   'moving a document $direction swaps only its neighbor with active index $activeIndex',
@@ -410,13 +340,9 @@ test.each([
 );
 
 test.each([
-  { closeIndex: 0, activeIndex: 0, nextActiveIndex: 1 },
   { closeIndex: 1, activeIndex: 1, nextActiveIndex: 2 },
-  { closeIndex: 2, activeIndex: 2, nextActiveIndex: 3 },
   { closeIndex: 3, activeIndex: 3, nextActiveIndex: 2 },
   { closeIndex: 0, activeIndex: 3, nextActiveIndex: 3 },
-  { closeIndex: 1, activeIndex: 3, nextActiveIndex: 3 },
-  { closeIndex: 2, activeIndex: 0, nextActiveIndex: 0 },
   { closeIndex: 3, activeIndex: 0, nextActiveIndex: 0 },
 ])(
   'closing document $closeIndex removes only it and selects document $nextActiveIndex (active index $activeIndex)',

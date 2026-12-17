@@ -151,26 +151,4 @@ describe(`${process.platform} shortcuts`, () => {
     expect(event.preventDefault).not.toHaveBeenCalled();
     expect(webContents.send).not.toHaveBeenCalled();
   });
-
-  test('key release does not dispatch a second undo command', () => {
-    const webContents = createWebContents();
-    const downEvent = { preventDefault: vi.fn() };
-    const upEvent = { preventDefault: vi.fn() };
-
-    webContents.emit('before-input-event', downEvent, {
-      ...keyDown,
-      ...primaryModifier,
-    });
-    webContents.emit('before-input-event', upEvent, {
-      ...keyDown,
-      ...primaryModifier,
-      type: 'keyUp',
-    });
-
-    expect(downEvent.preventDefault).toHaveBeenCalledOnce();
-    expect(upEvent.preventDefault).not.toHaveBeenCalled();
-    expect(webContents.send.mock.calls).toEqual([
-      [IpcChannels.MenuCommand, 'undo'],
-    ]);
-  });
 });

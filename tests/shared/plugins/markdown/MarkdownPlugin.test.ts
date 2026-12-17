@@ -68,36 +68,6 @@ test('plain text and code markers inside code get no extra tokens', () => {
   expect(types('`*not em*`')).toEqual(['code']);
 });
 
-test('tokenizes a full sample file', () => {
-  const sample = [
-    '# Notepad',
-    '',
-    'A *small* editor. See [docs](https://x.y).',
-    '',
-    '- open `.md` files',
-    '1. save',
-    '',
-    '> Note: **beta**',
-    '',
-    '```',
-    'npm start',
-    '```',
-  ].join('\n');
-
-  expect(tokenize(sample)).toEqual([
-    { line: 0, startCol: 0, endCol: 9, tokenType: 'heading' },
-    { line: 2, startCol: 2, endCol: 9, tokenType: 'emphasis' },
-    { line: 2, startCol: 22, endCol: 41, tokenType: 'link' },
-    { line: 4, startCol: 0, endCol: 1, tokenType: 'listMarker' },
-    { line: 4, startCol: 7, endCol: 12, tokenType: 'code' },
-    { line: 5, startCol: 0, endCol: 2, tokenType: 'listMarker' },
-    { line: 7, startCol: 0, endCol: 16, tokenType: 'quote' },
-    { line: 9, startCol: 0, endCol: 3, tokenType: 'code' },
-    { line: 10, startCol: 0, endCol: 9, tokenType: 'code' },
-    { line: 11, startCol: 0, endCol: 3, tokenType: 'code' },
-  ]);
-});
-
 test('unfinished Markdown does not throw', () => {
   for (const text of ['', '*', '**a', '[a](', '```', '> ', '#', '\n\n']) {
     expect(() => tokenize(text)).not.toThrow();

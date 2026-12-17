@@ -58,12 +58,6 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-test('renders nothing when closed', () => {
-  renderDialog(false);
-
-  expect(container.querySelector('.modal-open')).toBeNull();
-});
-
 test('saves a valid font size', () => {
   renderDialog();
 

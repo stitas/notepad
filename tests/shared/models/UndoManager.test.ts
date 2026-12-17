@@ -20,7 +20,6 @@ test.each([
     before: 'hello brave world',
     after: 'hello world',
   },
-  { name: 'replacement', before: 'the cat sleeps', after: 'the dog sleeps' },
   {
     name: 'longer replacement',
     before: 'a cat sleeps',

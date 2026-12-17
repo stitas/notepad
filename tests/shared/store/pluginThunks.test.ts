@@ -10,6 +10,7 @@ import {
 } from '../../../src/shared/store/pluginThunks';
 import { createAppStore } from '../../../src/shared/store/store';
 import { createFakeFileApi } from '../../helpers/fakeFileApi';
+import { openedFile } from '../../helpers/openedFile';
 
 afterEach(() => {
   vi.useRealTimers();
@@ -36,16 +37,7 @@ test('reload publishes bundled and third-party plugins together and updates open
     },
   ]);
   const store = createAppStore({ ...createFakeFileApi(), readPlugins });
-  store.dispatch(
-    fileOpened({
-      filePath: '/test.example',
-      fileName: 'test.example',
-      encoding: 'utf-8',
-      lineEnding: 'lf',
-      hasBom: false,
-      text: 'abc',
-    }),
-  );
+  store.dispatch(fileOpened(openedFile('test.example', 'abc')));
 
   const firstReload = store.dispatch(reloadPlugins()).unwrap();
   const secondReload = store.dispatch(reloadPlugins()).unwrap();

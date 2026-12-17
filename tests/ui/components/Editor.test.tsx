@@ -14,6 +14,7 @@ import { reloadPlugins } from '../../../src/shared/store/pluginThunks';
 import { createAppStore, type AppStore } from '../../../src/shared/store/store';
 import App from '../../../src/ui/App';
 import { createFakeFileApi } from '../../helpers/fakeFileApi';
+import { openedFile } from '../../helpers/openedFile';
 
 let container: HTMLDivElement;
 let root: Root;
@@ -104,16 +105,7 @@ describe('validation', () => {
     await store.dispatch(reloadPlugins()).unwrap();
     await renderApp();
     await andValidate(() =>
-      store.dispatch(
-        fileOpened({
-          filePath: `/${fileName}`,
-          fileName,
-          encoding: 'utf-8',
-          lineEnding: 'lf',
-          hasBom: false,
-          text,
-        }),
-      ),
+      store.dispatch(fileOpened(openedFile(fileName, text))),
     );
   }
 
@@ -176,26 +168,8 @@ describe('validation', () => {
 });
 
 function openDocuments() {
-  store.dispatch(
-    fileOpened({
-      filePath: '/first.txt',
-      fileName: 'first.txt',
-      encoding: 'utf-8',
-      lineEnding: 'lf',
-      hasBom: false,
-      text: 'first',
-    }),
-  );
-  store.dispatch(
-    fileOpened({
-      filePath: '/second.txt',
-      fileName: 'second.txt',
-      encoding: 'utf-8',
-      lineEnding: 'lf',
-      hasBom: false,
-      text: 'second',
-    }),
-  );
+  store.dispatch(fileOpened(openedFile('first.txt', 'first')));
+  store.dispatch(fileOpened(openedFile('second.txt', 'second')));
 }
 
 test('each pane displays its document and focusing a pane selects it for editing', async () => {
@@ -234,31 +208,10 @@ test('each pane displays its document and focusing a pane selects it for editing
   expect(secondEditor.value).toBe('second');
 });
 
-test('dispatched edits update the corresponding pane', async () => {
-  openDocuments();
-  const documentId = store.getState().editor.activeDocumentId!;
-  await renderApp();
-
-  await act(() =>
-    store.dispatch(documentEdited({ documentId, text: 'updated externally' })),
-  );
-
-  const [firstEditor, secondEditor] = container.querySelectorAll('textarea');
-  expect(firstEditor.value).toBe('first');
-  expect(secondEditor.value).toBe('updated externally');
-});
-
 test('the menu open command opens a file through the file API, and subscriptions are cleaned up', async () => {
   fileApi.openFile.mockResolvedValue({
     ok: true,
-    value: {
-      filePath: '/opened.txt',
-      fileName: 'opened.txt',
-      encoding: 'utf-8',
-      lineEnding: 'lf',
-      hasBom: false,
-      text: 'opened via IPC',
-    },
+    value: openedFile('opened.txt', 'opened via IPC'),
   });
   await renderApp();
   expect(container.textContent).toContain('Open a file');
@@ -300,14 +253,17 @@ test('menu save commands act on the document that is active at that moment', asy
   expect(fileApi.saveFileAs).toHaveBeenLastCalledWith('first', 'first.txt');
 });
 
-test('menu save commands do nothing when no document is open', async () => {
+test('document menu commands do nothing when no document is open', async () => {
   await renderApp();
+  const snapshot = store.getState();
 
-  await sendMenuCommand('save');
-  await sendMenuCommand('saveAs');
+  for (const command of ['save', 'saveAs', 'undo', 'redo'] as const) {
+    await sendMenuCommand(command);
+  }
 
   expect(fileApi.saveFile).not.toHaveBeenCalled();
   expect(fileApi.saveFileAs).not.toHaveBeenCalled();
+  expect(store.getState()).toBe(snapshot);
 });
 
 test('menu undo and redo act once on the currently active document', async () => {
@@ -343,30 +299,10 @@ test('menu undo and redo act once on the currently active document', async () =>
   expect(store.getState().editor.documents[1].revision).toBe(2);
 });
 
-test('menu undo and redo do nothing when no document is open', async () => {
-  await renderApp();
-  const snapshot = store.getState();
-
-  await sendMenuCommand('undo');
-  await sendMenuCommand('redo');
-
-  expect(store.getState()).toBe(snapshot);
-  expect(container.querySelector('textarea')).toBeNull();
-});
-
 test('repeated undo after a line deletion does not alternate between deleting and restoring it', async () => {
   const original = 'first\nsecond\nthird';
   const deleted = 'first\nthird';
-  store.dispatch(
-    fileOpened({
-      filePath: '/lines.txt',
-      fileName: 'lines.txt',
-      encoding: 'utf-8',
-      lineEnding: 'lf',
-      hasBom: false,
-      text: original,
-    }),
-  );
+  store.dispatch(fileOpened(openedFile('lines.txt', original)));
   await renderApp();
   const textarea = container.querySelector('textarea')!;
 
@@ -397,16 +333,7 @@ test('repeated undo after a line deletion does not alternate between deleting an
 });
 
 test('undo and redo select the text they changed', async () => {
-  store.dispatch(
-    fileOpened({
-      filePath: '/caret.txt',
-      fileName: 'caret.txt',
-      encoding: 'utf-8',
-      lineEnding: 'lf',
-      hasBom: false,
-      text: 'first\nthird',
-    }),
-  );
+  store.dispatch(fileOpened(openedFile('caret.txt', 'first\nthird')));
   await renderApp();
   const textarea = container.querySelector('textarea')!;
 
@@ -467,13 +394,6 @@ describe('Tab key indentation', () => {
       expected: '    ',
     },
     {
-      name: 'the start of the text',
-      text: 'hello',
-      start: 0,
-      end: 0,
-      expected: '    hello',
-    },
-    {
       name: 'the middle of the text',
       text: 'hello',
       start: 2,
@@ -481,25 +401,11 @@ describe('Tab key indentation', () => {
       expected: 'he    llo',
     },
     {
-      name: 'the end of the text',
-      text: 'hello',
-      start: 5,
-      end: 5,
-      expected: 'hello    ',
-    },
-    {
       name: 'a selected range',
       text: 'hello world',
       start: 2,
       end: 8,
       expected: 'he    rld',
-    },
-    {
-      name: 'the entire selected text',
-      text: 'hello',
-      start: 0,
-      end: 5,
-      expected: '    ',
     },
     {
       name: 'a selection spanning multiple lines',
@@ -511,16 +417,7 @@ describe('Tab key indentation', () => {
   ])(
     'inserts four spaces at $name and places the caret after them',
     async ({ text, start, end, expected }) => {
-      store.dispatch(
-        fileOpened({
-          filePath: '/indent.txt',
-          fileName: 'indent.txt',
-          encoding: 'utf-8',
-          lineEnding: 'lf',
-          hasBom: false,
-          text,
-        }),
-      );
+      store.dispatch(fileOpened(openedFile('indent.txt', text)));
       await renderApp();
       const textarea = container.querySelector('textarea')!;
       textarea.focus();

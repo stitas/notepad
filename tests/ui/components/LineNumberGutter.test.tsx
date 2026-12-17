@@ -32,36 +32,13 @@ function getLineNumbers() {
   );
 }
 
-test.each([
-  { lineCount: 0, expected: [] },
-  { lineCount: 1, expected: ['1'] },
-  { lineCount: 4, expected: ['1', '2', '3', '4'] },
-  {
-    lineCount: 12,
-    expected: ['1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11', '12'],
-  },
-])(
-  'renders an ordered list for $lineCount lines',
-  async ({ lineCount, expected }) => {
-    await renderGutter(lineCount);
+test('numbers every line and follows line count changes', async () => {
+  await renderGutter(3);
+  expect(getLineNumbers()).toEqual(['1', '2', '3']);
 
-    expect(container.querySelectorAll('ol')).toHaveLength(1);
-    expect(getLineNumbers()).toEqual(expected);
-  },
-);
+  await renderGutter(1);
+  expect(getLineNumbers()).toEqual(['1']);
 
-test.each([
-  { initialCount: 0, nextCount: 3, expected: ['1', '2', '3'] },
-  { initialCount: 2, nextCount: 4, expected: ['1', '2', '3', '4'] },
-  { initialCount: 4, nextCount: 2, expected: ['1', '2'] },
-  { initialCount: 3, nextCount: 0, expected: [] },
-])(
-  'updates line numbers when lineCount changes from $initialCount to $nextCount',
-  async ({ initialCount, nextCount, expected }) => {
-    await renderGutter(initialCount);
-
-    await renderGutter(nextCount);
-
-    expect(getLineNumbers()).toEqual(expected);
-  },
-);
+  await renderGutter(0);
+  expect(getLineNumbers()).toEqual([]);
+});

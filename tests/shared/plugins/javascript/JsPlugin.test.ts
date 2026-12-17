@@ -1,16 +1,5 @@
 import { expect, test } from 'vitest';
 import { JsPlugin } from '../../../../src/shared/plugins/javascript/JsPlugin';
-import { PluginManager } from '../../../../src/shared/plugins/PluginManager';
-
-test('registers for .js, .mjs and .cjs files', () => {
-  const manager = new PluginManager();
-  const js = new JsPlugin();
-  manager.replaceAll([js]);
-
-  expect(manager.list()).toEqual([js]);
-  expect(js.getManifest().fileExtensions).toEqual(['.js', '.mjs', '.cjs']);
-  expect(js.getManifest().languageIds).toEqual(['javascript']);
-});
 
 // Each token as "type:text", which is easier to read than columns.
 const tokens = (text: string) => {

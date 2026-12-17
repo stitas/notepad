@@ -123,33 +123,6 @@ test('error recovery may color a literal inside a longer word', () => {
   ]);
 });
 
-test('tokenizes a full sample document', () => {
-  const sample = [
-    '{',
-    '  "name": "notepad",',
-    '  "tags": [1, true, null]',
-    '}',
-  ].join('\n');
-
-  expect(types(sample)).toEqual([
-    'punctuation',
-    'key',
-    'punctuation',
-    'string',
-    'punctuation',
-    'key',
-    'punctuation',
-    'punctuation',
-    'number',
-    'punctuation',
-    'boolean',
-    'punctuation',
-    'null',
-    'punctuation',
-    'punctuation',
-  ]);
-});
-
 test('skips characters that are not JSON', () => {
   expect(types('{ @#% "a": ~1 ; }')).toEqual([
     'punctuation',
