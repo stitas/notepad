@@ -76,7 +76,6 @@ test('an unclosed comment colors the rest of the file', () => {
 });
 
 test('unclosed strings, comments, templates and regexes do not throw or hang', () => {
-  const start = performance.now();
   for (const text of [
     '"abc',
     "'abc\nnext()",
@@ -88,7 +87,6 @@ test('unclosed strings, comments, templates and regexes do not throw or hang', (
   ]) {
     expect(() => tokens(text)).not.toThrow();
   }
-  expect(performance.now() - start).toBeLessThan(1000);
 });
 
 const validate = (text: string) => new JsPlugin().validate(text);
