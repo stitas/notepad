@@ -3,7 +3,7 @@
   "productName": "notepad",
   "version": "1.0.0",
   "private": true,
-  "description": "My Electron application description",
+  "description": "A lightweight desktop text editor with syntax coloring, live error checking and a Markdown preview.",
   "keywords": [],
   "license": "MIT",
   "author": {
