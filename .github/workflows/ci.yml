@@ -14,7 +14,7 @@ permissions:
 
 jobs:
   check:
-    name: Check (${{ matrix.script }}, ${{ matrix.os }})
+    name: Check - ${{ matrix.script }} (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false

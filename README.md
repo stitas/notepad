@@ -34,7 +34,15 @@ another team's [specification](docs/specification.pdf).
 - [Plugins](docs/plugins.md): how to write a third-party language plugin.
 - [Contributing](CONTRIBUTING.md): branches, commits and pull requests.
 
+## Download
+
+Get the installer for Linux, Windows or macOS (Apple Silicon) from
+[Releases](https://github.com/stitas/notepad/releases).
+
 ## How to run
+
+Requires Node.js 22 (see `.nvmrc`). On Linux, `npm run make` also needs
+`rpmbuild` older than 4.20 - it fails with newer versions (4.20+).
 
 ```bash
 npm ci             # install dependencies and git hooks
